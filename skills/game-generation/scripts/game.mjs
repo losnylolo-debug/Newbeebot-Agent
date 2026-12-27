@@ -270,6 +270,180 @@ function cmdServe() {
   server.on('error', (e) => fail('端口被占用或启动失败', String(e.message || e)));
 }
 
+/* ---------------- 3d：3D 资产（腾讯混元生3D 云 API） ---------------- */
+const AI3D = {
+  host: 'ai3d.tencentcloudapi.com',
+  service: 'ai3d',
+  version: '2025-05-13',
+  region: 'ap-guangzhou',
+  product_page: 'https://cloud.tencent.com/product/ai3d',
+  console: 'https://console.cloud.tencent.com/ai3d/packages',
+  buy: 'https://buy.cloud.tencent.com/ai3d',
+  docs: {
+    overview: 'https://cloud.tencent.com/document/product/1804/120696',
+    quickstart: 'https://cloud.tencent.com/document/product/1804/120757',
+    api: 'https://cloud.tencent.com/document/product/1804/120838',
+    pricing: 'https://cloud.tencent.com/document/product/1804/123461'
+  }
+};
+
+function ai3dEntry() {
+  const cfg = loadTencentCloudCfg();
+  return {
+    ok: true,
+    feature: '3D 资产生成（文生 3D / 图生 3D / 八视图生 3D，输出 GLB + OBJ + 预览图）',
+    provider: '腾讯混元生3D（Tencent HY 3D），人民币结算，腾讯云账号（支付宝/微信可付）',
+    entry: {
+      product_page: AI3D.product_page,
+      console: AI3D.console,
+      buy: AI3D.buy,
+      docs: AI3D.docs,
+      api_endpoint: AI3D.host,
+      api_version: AI3D.version,
+      region: AI3D.region
+    },
+    pricing: {
+      free: '新用户开通后赠 100 积分（0 元体验）',
+      packs: [
+        { credits: 1000, price_cny: 100, per_credit: 0.1 },
+        { credits: 10000, price_cny: 980, per_credit: 0.098 },
+        { credits: 50000, price_cny: 4750, per_credit: 0.095 },
+        { credits: 100000, price_cny: 9000, per_credit: 0.09 }
+      ],
+      pay_as_you_go: '0.12 元/积分（按量后付费，月结）',
+      resource_validity: '积分包自购买起 1 年内有效',
+      per_job_cost: '单次生成消耗多少积分：未查到（官网未公布，以账单为准）'
+    },
+    actions_available: [
+      'SubmitHunyuanTo3DProJob / QueryHunyuanTo3DProJob（专业版）',
+      'SubmitHunyuanTo3DRapidJob / QueryHunyuanTo3DRapidJob（极速版）',
+      'SubmitTextureTo3DJob（纹理生成）',
+      'SubmitReduceFaceJob（智能拓扑）',
+      'SubmitHunyuan3DPartJob（组件化生成）',
+      'SubmitHunyuanTo3DUVJob（自动 UV 展开）',
+      'SubmitHunyuanTo3DMotionJob（文生动作）',
+      'SubmitAutoRiggingJob（绑骨蒙皮）',
+      'SubmitProfileTo3DJob（3D 人物生成）',
+      'Convert3DFormat（模型格式转换）'
+    ],
+    key_configured: !!cfg,
+    key_setup: cfg ? '已配置密钥，直接跑 {"action":"3d","prompt":"..."} 即可生成' :
+      '未配置密钥：①腾讯云实名认证后开通混元生3D（可用免费 100 积分）②在 console.cloud.tencent.com/cam/capi 拿 SecretId/SecretKey ③写到 <工作空间>/config/tencentcloud.json（{"secret_id":"...","secret_key":"..."}）或环境变量 TENCENTCLOUD_SECRET_ID / TENCENTCLOUD_SECRET_KEY',
+    usage: {
+      show_entry: '{"action":"3d"}',
+      generate: '{"action":"3d","prompt":"一只低多边形风格的狐狸","mode":"pro","slug":"my-game"}',
+      image_to_3d: '{"action":"3d","prompt":"可选描述","image_base64":"<图片 base64>"}',
+      note: '异步任务：提交后轮询直到 DONE，自动下载 GLB + 预览图到 games/<slug>/assets/3d/'
+    }
+  };
+}
+
+function loadTencentCloudCfg() {
+  const envId = process.env.TENCENTCLOUD_SECRET_ID;
+  const envKey = process.env.TENCENTCLOUD_SECRET_KEY;
+  if (envId && envKey) return { secret_id: envId, secret_key: envKey, region: process.env.TENCENTCLOUD_REGION || AI3D.region };
+  for (const p of [
+    path.join(WORKSPACE, 'config', 'tencentcloud.json'),
+    path.join(WORKSPACE, 'tencentcloud.json')
+  ]) {
+    try {
+      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (j.secret_id && j.secret_key) return { secret_id: j.secret_id, secret_key: j.secret_key, region: j.region || AI3D.region };
+    } catch (_) {}
+  }
+  return null;
+}
+
+function tc3Sign(secretKey, service, payload) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const date = new Date(timestamp * 1000).toISOString().slice(0, 10);
+  const hashPayload = crypto.createHash('sha256').update(payload).digest('hex');
+  const canonicalRequest = [
+    'POST', '/', '',
+    `content-type:application/json; charset=utf-8\nhost:${AI3D.host}\n`,
+    'content-type;host', hashPayload
+  ].join('\n');
+  const credentialScope = `${date}/${service}/tc3_request`;
+  const stringToSign = ['TC3-HMAC-SHA256', String(timestamp), credentialScope,
+    crypto.createHash('sha256').update(canonicalRequest).digest('hex')].join('\n');
+  const kDate = crypto.createHmac('sha256', 'TC3' + secretKey).update(date).digest();
+  const kService = crypto.createHmac('sha256', kDate).update(service).digest();
+  const kSigning = crypto.createHmac('sha256', kService).update('tc3_request').digest();
+  const signature = crypto.createHmac('sha256', kSigning).update(stringToSign).digest('hex');
+  return {
+    timestamp,
+    authorization: `TC3-HMAC-SHA256 Credential=${'%SECRET_ID%'}/${credentialScope}, SignedHeaders=content-type;host, Signature=${signature}`,
+    _k: kSigning
+  };
+}
+
+async function ai3dCall(cfg, action, params) {
+  const payload = JSON.stringify(params);
+  const s = tc3Sign(cfg.secret_key, AI3D.service, payload);
+  const authorization = s.authorization.replace('%SECRET_ID%', cfg.secret_id);
+  const res = await fetch(`https://${AI3D.host}/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-TC-Action': action,
+      'X-TC-Version': AI3D.version,
+      'X-TC-Timestamp': String(s.timestamp),
+      'X-TC-Region': cfg.region || AI3D.region,
+      Authorization: authorization
+    },
+    body: payload
+  });
+  const j = await res.json();
+  return j;
+}
+
+async function cmd3d() {
+  const a = args();
+  const hasJob = a.prompt || a.image_base64;
+  if (!hasJob) { out(ai3dEntry()); return; }
+  const cfg = loadTencentCloudCfg();
+  if (!cfg) {
+    const e = ai3dEntry();
+    out({ ...e, generated: false, error: '未配置腾讯云密钥，先按 key_setup 配置；配置好后重跑本命令即可直接生成' });
+    return;
+  }
+  const mode = String(a.mode || 'pro').toLowerCase();
+  const submitAction = mode === 'rapid' ? 'SubmitHunyuanTo3DRapidJob' : 'SubmitHunyuanTo3DProJob';
+  const queryAction = mode === 'rapid' ? 'QueryHunyuanTo3DRapidJob' : 'QueryHunyuanTo3DProJob';
+  const submitParams = { Prompt: String(a.prompt || '') };
+  if (a.image_base64) { submitParams.ImageBase64 = String(a.image_base64); }
+  const sub = await ai3dCall(cfg, submitAction, submitParams);
+  if (sub.Response && sub.Response.Error) fail(`${submitAction} 失败：${sub.Response.Error.Code} ${sub.Response.Error.Message}`, sub.Response.Error);
+  const jobId = sub.Response && sub.Response.JobId;
+  if (!jobId) fail(`${submitAction} 未返回 JobId`, sub);
+  // 轮询（异步任务，最长约 5 分钟）
+  let result = null;
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 5000));
+    const q = await ai3dCall(cfg, queryAction, { JobId: jobId });
+    const st = q.Response && q.Response.Status;
+    if (st === 'DONE') { result = q.Response; break; }
+    if (st === 'FAIL') fail(`任务失败：${q.Response.ErrorCode} ${q.Response.ErrorMessage}`, q.Response);
+  }
+  if (!result) { out({ ok: false, error: '轮询超时（任务可能仍在跑）', detail: { jobId, query: queryAction } }); return; }
+  // 下载到 games/<slug>/assets/3d/ 或 <workspace>/assets/3d/
+  const slug = slugOk(a.slug) ? a.slug : 'generic';
+  const dir = a.slug ? path.join(GAMES_DIR, slug, 'assets', '3d') : path.join(WORKSPACE, 'assets', '3d');
+  fs.mkdirSync(dir, { recursive: true });
+  const files = [];
+  for (const f of result.ResultFile3Ds || []) {
+    try {
+      const src = f.Type === 'GLB' ? f.Url : (f.Type === 'OBJ' ? f.Url : (f.PreviewImageUrl || f.Url));
+      const ext = f.Type === 'GLB' ? '.glb' : (f.Type === 'OBJ' ? '.zip' : '.png');
+      const dest = path.join(dir, `${slug}-${f.Type.toLowerCase()}${ext}`);
+      const r = await fetch(src);
+      if (r.ok) { fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer())); files.push({ type: f.Type, file: dest }); }
+    } catch (_) {}
+  }
+  out({ ok: true, job_id: jobId, mode, status: 'DONE', files, dir,
+    hint: files.some(f => f.type === 'GLB') ? 'GLB 可直接用 three.js / <model-viewer> 加载进游戏' : '已下载结果文件' });
+}
+
 /* ---------------- main ---------------- */
 const a = args();
 switch (a.action) {
@@ -280,6 +454,7 @@ switch (a.action) {
   case 'lint': cmdLint(); break;
   case 'pack': cmdPack(); break;
   case 'serve': cmdServe(); break;
+  case '3d': cmd3d().catch((e) => fail('3D 生成出错', String(e && e.message || e))); break;
   default:
-    fail(`未知 action: ${a.action}。可用：zone | detect | new | list | lint | pack | serve`);
+    fail(`未知 action: ${a.action}。可用：zone | detect | new | list | lint | pack | serve | 3d`);
 }
