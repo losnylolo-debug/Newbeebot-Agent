@@ -56,6 +56,9 @@ const zh = {
   perm_browser_blocked: '已被浏览器拒绝，请在地址栏左侧的网站设置里允许',
   settings_permission_sheet_title: '新会话的 Agent 权限',
   settings_permission_sheet_note: '单个会话可在输入框下方单独调整',
+  settings_permission_mobile_note:
+    '手机端 Agent 默认只能读写自己的工作区（App 私有目录），其它位置要在对话里逐次授权；系统层还有 Android 沙盒，App 本身也改不到别的地方。',
+
   settings_group_agent: 'Agent',
   settings_group_display: '界面',
   settings_group_other: '其他',
@@ -395,6 +398,9 @@ const en: Record<keyof typeof zh, string> = {
   perm_browser_blocked: 'Blocked by the browser. Allow it in the site settings at the left of the address bar',
   settings_permission_sheet_title: 'Agent permissions for new chats',
   settings_permission_sheet_note: 'Each chat can override this under the input box',
+  settings_permission_mobile_note:
+    'On the phone the agent can only read and write its own workspace (the app folder) by default; anywhere else is granted request by request in the chat. Android adds its own sandbox on top.',
+
   settings_group_agent: 'Agent',
   settings_group_display: 'Display',
   settings_group_other: 'Other',

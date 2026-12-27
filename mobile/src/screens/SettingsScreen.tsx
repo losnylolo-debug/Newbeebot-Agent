@@ -1,6 +1,7 @@
 import {
   faArrowsRotate,
   faBars,
+  faBook,
   faChevronRight,
   faCircleHalfStroke,
   faCommentDots,
@@ -22,10 +23,11 @@ import {Icon} from '../components/Icon';
 import {hostOf, useLinkColor} from '../components/ServerPicker';
 import {tr, trf, useLangStore, type Lang, type MessageKey} from '../i18n';
 import {useLocalDeviceName} from '../kernel/localKernel';
-import {CardLabel, ChoiceSheet, SettingCard, SettingRow} from '../components/settings';
+import {CardLabel, ChoiceSheet, Footnote, SettingCard, SettingRow} from '../components/settings';
 import {showToast, ToastHost} from '../components/Toast';
 import {PageHeader} from '../components/ui';
 import {openWebPage} from '../navigation/openWeb';
+import {mobileGuideUrl} from '../config/links';
 import type {RootStackParamList} from '../navigation/types';
 import type {PermissionMode} from '../protocol/resources';
 import {useConfigStore} from '../store/configStore';
@@ -166,6 +168,8 @@ export function SettingsScreen({navigation}: Props) {
           />
         </SettingCard>
 
+        <Footnote>{tr('settings_permission_mobile_note')}</Footnote>
+
         <CardLabel>{tr('settings_group_display')}</CardLabel>
         <SettingCard>
           <SettingRow
@@ -185,6 +189,11 @@ export function SettingsScreen({navigation}: Props) {
 
         <CardLabel>{tr('settings_group_other')}</CardLabel>
         <SettingCard>
+          <SettingRow
+            icon={faBook}
+            title={tr('connect_guide_guide_link')}
+            onPress={() => openWebPage(mobileGuideUrl(lang === 'zh'))}
+          />
           <SettingRow icon={faUserShield} title={tr('perm_title')} onPress={() => navigation.navigate('Permissions')} />
           <SettingRow icon={faTerminal} title={tr('settings_logs')} onPress={() => navigation.navigate('Logs')} />
           <SettingRow

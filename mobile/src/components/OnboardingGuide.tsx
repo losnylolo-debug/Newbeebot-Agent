@@ -5,6 +5,11 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {getModels, setChatModel, setProviderCredential} from '../api/cowApi';
 import {getLang, tr, trf} from '../i18n';
 import {openWebPage} from '../navigation/openWeb';
+import {
+  INFERWAY_SIGNUP_URL,
+  INFERWAY_TOPUP_URL,
+  mobileGuideUrl,
+} from '../config/links';
 import type {ProviderEntry} from '../protocol/resources';
 import {radius} from '../theme/palette';
 import {makeStyles, useTheme} from '../theme/theme';
@@ -27,8 +32,7 @@ const CUSTOM_MODEL = '\u0000custom';
 const ADD_CUSTOM_PROVIDER = '\u0000custom-provider';
 
 /** The user guide for the app, in the UI language. */
-const guideUrl = () =>
-  getLang() === 'zh' ? 'https://docs.cowagent.ai/zh/guide/mobile' : 'https://docs.cowagent.ai/guide/mobile';
+const guideUrl = () => mobileGuideUrl(getLang() === 'zh');
 
 /** A vendor that already has a key leads; then the phone's own vendor (Inferway), then the model service. */
 function providerRank(p: ProviderEntry): number {
@@ -92,6 +96,9 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
   const presets = (provider?.api_base_field && provider.api_base_presets) || [];
   const keysUrl = presets.find(p => p.value === apiBase.trim())?.keys_url;
   const isInferway = provider?.id === INFERWAY_PROVIDER_ID;
+  // An older kernel sends neither link, so the phone falls back to its own copy.
+  const signupUrl = keysUrl || (isInferway ? INFERWAY_SIGNUP_URL : '');
+  const topupUrl = provider?.topup_url || (isInferway ? INFERWAY_TOPUP_URL : '');
   const isCustomProvider = !!provider?.is_custom;
   // A CowAgent key saved before (e.g. in config.json) goes straight to the fields.
   const signIn = providerId === COWAGENT_PROVIDER_ID && !provider?.configured;
@@ -311,21 +318,21 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
                             <View style={styles.trialCard}>
                               <Text style={styles.trialText}>{tr('connect_guide_inferway_trial')}</Text>
                               <View style={styles.trialLinks}>
-                                {!!keysUrl && (
+                                {!!signupUrl && (
                                   <Pressable
                                     accessibilityRole="link"
                                     hitSlop={6}
-                                    onPress={() => openWebPage(keysUrl)}
+                                    onPress={() => openWebPage(signupUrl)}
                                     style={({pressed}) => [styles.link, pressed && styles.pressed]}>
                                     <Text style={styles.link}>{tr('connect_guide_inferway_signup')}</Text>
                                     <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
                                   </Pressable>
                                 )}
-                                {!!provider.topup_url && (
+                                {!!topupUrl && (
                                   <Pressable
                                     accessibilityRole="link"
                                     hitSlop={6}
-                                    onPress={() => openWebPage(provider.topup_url!)}
+                                    onPress={() => openWebPage(topupUrl)}
                                     style={({pressed}) => [styles.link, pressed && styles.pressed]}>
                                     <Text style={styles.link}>{tr('connect_guide_inferway_topup')}</Text>
                                     <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />

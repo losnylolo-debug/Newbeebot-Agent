@@ -4,6 +4,7 @@ import {Pressable, ScrollView, Text, TextInput, View} from 'react-native';
 import {clearProviderCredential, saveCustomCatalog, setCustomProvider, setProviderCredential} from '../api/cowApi';
 import {tr} from '../i18n';
 import {openWebPage} from '../navigation/openWeb';
+import {INFERWAY_SIGNUP_URL, INFERWAY_TOPUP_URL} from '../config/links';
 import type {CatalogModel, ProviderEntry} from '../protocol/resources';
 import {describeConnectError} from '../store/serverStore';
 import {radius} from '../theme/palette';
@@ -147,6 +148,10 @@ export function ProviderSheet({
   const hasBase = !!provider?.api_base_field;
   const presets = (hasBase && provider?.api_base_presets) || [];
   const preset = presets.find(p => p.value === base.trim());
+  // An older kernel sends no topup_url, so the phone falls back to its own copy.
+  const isInferway = provider?.id === 'inferway';
+  const keysUrl = preset?.keys_url || (isInferway ? INFERWAY_SIGNUP_URL : '');
+  const topupUrl = provider?.topup_url || (isInferway ? INFERWAY_TOPUP_URL : '');
   const baseChanged = hasBase && base.trim() !== (provider?.api_base ?? '');
   const save = async () => {
     if (!provider) {
@@ -224,23 +229,25 @@ export function ProviderSheet({
                 placeholder={provider?.api_key_masked ? compactMask(provider.api_key_masked) : tr('settings_paste_api_key')}
                 secure
               />
-              {(!!preset?.keys_url || !!provider?.topup_url) && (
+              {(!!keysUrl || !!topupUrl) && (
                 <View style={styles.linkRow}>
-                  {!!preset?.keys_url && (
+                  {!!keysUrl && (
                     <Pressable
                       accessibilityRole="link"
                       hitSlop={6}
-                      onPress={() => openWebPage(preset.keys_url!)}
+                      onPress={() => openWebPage(keysUrl)}
                       style={({pressed}) => [styles.link, pressed && styles.pressed]}>
-                      <Text style={styles.linkText}>{tr('settings_get_key')}</Text>
+                      <Text style={styles.linkText}>
+                        {isInferway ? tr('connect_guide_inferway_signup') : tr('settings_get_key')}
+                      </Text>
                       <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
                     </Pressable>
                   )}
-                  {!!provider?.topup_url && (
+                  {!!topupUrl && (
                     <Pressable
                       accessibilityRole="link"
                       hitSlop={6}
-                      onPress={() => openWebPage(provider.topup_url!)}
+                      onPress={() => openWebPage(topupUrl)}
                       style={({pressed}) => [styles.link, pressed && styles.pressed]}>
                       <Text style={styles.linkText}>{tr('settings_topup_link')}</Text>
                       <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
