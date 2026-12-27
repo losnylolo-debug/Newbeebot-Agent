@@ -224,15 +224,29 @@ export function ProviderSheet({
                 placeholder={provider?.api_key_masked ? compactMask(provider.api_key_masked) : tr('settings_paste_api_key')}
                 secure
               />
-              {!!preset?.keys_url && (
-                <Pressable
-                  accessibilityRole="link"
-                  hitSlop={6}
-                  onPress={() => openWebPage(preset.keys_url!)}
-                  style={({pressed}) => [styles.link, pressed && styles.pressed]}>
-                  <Text style={styles.linkText}>{tr('settings_get_key')}</Text>
-                  <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
-                </Pressable>
+              {(!!preset?.keys_url || !!provider?.topup_url) && (
+                <View style={styles.linkRow}>
+                  {!!preset?.keys_url && (
+                    <Pressable
+                      accessibilityRole="link"
+                      hitSlop={6}
+                      onPress={() => openWebPage(preset.keys_url!)}
+                      style={({pressed}) => [styles.link, pressed && styles.pressed]}>
+                      <Text style={styles.linkText}>{tr('settings_get_key')}</Text>
+                      <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+                    </Pressable>
+                  )}
+                  {!!provider?.topup_url && (
+                    <Pressable
+                      accessibilityRole="link"
+                      hitSlop={6}
+                      onPress={() => openWebPage(provider.topup_url!)}
+                      style={({pressed}) => [styles.link, pressed && styles.pressed]}>
+                      <Text style={styles.linkText}>{tr('settings_topup_link')}</Text>
+                      <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+                    </Pressable>
+                  )}
+                </View>
               )}
               {hasBase && !presets.length && (
                 <Field
@@ -419,6 +433,7 @@ const useStyles = makeStyles(t => ({
   mono: {fontFamily: MONO, fontSize: 13},
   hint: {fontSize: 12, lineHeight: 18, color: t.t4, paddingTop: 4},
   presets: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8},
+  linkRow: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 18},
   link: {flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingVertical: 4},
   linkText: {fontSize: 13, fontWeight: '500', color: t.accent},
   pressed: {opacity: 0.6},

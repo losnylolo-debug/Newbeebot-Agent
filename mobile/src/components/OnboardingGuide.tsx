@@ -16,7 +16,7 @@ import {Icon} from './Icon';
 import {Logo} from './Logo';
 import {labelText, modelsOf} from './ModelPicker';
 import {PersonaFields, usePersonaForm} from './PersonaForm';
-import {compactMask} from './ProviderSheet';
+import {compactMask, CustomProviderSheet} from './ProviderSheet';
 import {MONO} from './settings';
 import {Chip} from './ui';
 
@@ -24,6 +24,11 @@ const TOTAL_STEPS = 2;
 const COWAGENT_PROVIDER_ID = 'cowagent';
 const INFERWAY_PROVIDER_ID = 'inferway';
 const CUSTOM_MODEL = '\u0000custom';
+const ADD_CUSTOM_PROVIDER = '\u0000custom-provider';
+
+/** The user guide for the app, in the UI language. */
+const guideUrl = () =>
+  getLang() === 'zh' ? 'https://docs.cowagent.ai/zh/guide/mobile' : 'https://docs.cowagent.ai/guide/mobile';
 
 /** A vendor that already has a key leads; then the phone's own vendor (Inferway), then the model service. */
 function providerRank(p: ProviderEntry): number {
@@ -36,10 +41,13 @@ function providerRank(p: ProviderEntry): number {
   return p.id === COWAGENT_PROVIDER_ID ? 2 : 3;
 }
 
-/** Providers set up with a key, the one that needs the least typing first. */
+/**
+ * Providers set up with a key, the one that needs the least typing first.
+ * Custom endpoints (added from the list) count too: they are ready to use.
+ */
 const chatProviders = (providers: ProviderEntry[]) =>
   providers
-    .filter(p => !p.is_custom && !!p.api_key_field)
+    .filter(p => (p.is_custom ? p.id.startsWith('custom:') : !!p.api_key_field))
     .sort((a, b) => providerRank(a) - providerRank(b));
 
 /** Same rule as the models page: a provider not set up yet starts on the preset for the UI language. */
@@ -75,12 +83,16 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
   const [model, setModel] = useState('');
   const [customModel, setCustomModel] = useState(false);
   const [picking, setPicking] = useState<'provider' | 'model' | null>(null);
+  // Adding an OpenAI-compatible endpoint of one's own.
+  const [customOpen, setCustomOpen] = useState(false);
   const options = useMemo(() => chatProviders(providers ?? []), [providers]);
   const provider = options.find(p => p.id === providerId);
   const models = provider ? modelsOf(provider) : [];
   const typedModel = customModel || (!!provider && !models.length);
   const presets = (provider?.api_base_field && provider.api_base_presets) || [];
   const keysUrl = presets.find(p => p.value === apiBase.trim())?.keys_url;
+  const isInferway = provider?.id === INFERWAY_PROVIDER_ID;
+  const isCustomProvider = !!provider?.is_custom;
   // A CowAgent key saved before (e.g. in config.json) goes straight to the fields.
   const signIn = providerId === COWAGENT_PROVIDER_ID && !provider?.configured;
   const onSignIn = signIn && !manualKey;
@@ -98,6 +110,21 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
     setPicking(null);
     setProviderId(id);
     fillProvider(list.find(p => p.id === id));
+  };
+
+  // Saving a custom endpoint makes it the vendor this step is filling in.
+  const onCustomSaved = async (name: string) => {
+    setCustomOpen(false);
+    const list = await load();
+    if (!list.length) {
+      return;
+    }
+    const found =
+      list.find(p => p.is_custom && (p.custom_name === name || p.label === name)) ??
+      list.find(p => p.is_custom);
+    if (found) {
+      pickProvider(found.id, list);
+    }
   };
 
   const load = () =>
@@ -234,6 +261,14 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
               <Logo size={48} />
               <Text style={styles.title}>{tr('connect_guide_title')}</Text>
               <Text style={styles.lead}>{tr('connect_guide_desc')}</Text>
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={6}
+                onPress={() => openWebPage(guideUrl())}
+                style={styles.guideLink}>
+                <Text style={styles.link}>{tr('connect_guide_guide_link')}</Text>
+                <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+              </Pressable>
 
               {providers === null ? (
                 <ActivityIndicator color={t.t3} style={styles.loading} />
@@ -270,53 +305,85 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
 
                   {fields && (
                     <>
-                      <Text style={styles.label}>{tr('connect_guide_apikey')}</Text>
-                      <TextInput
-                        {...field}
-                        style={[styles.input, styles.mono]}
-                        value={apiKey}
-                        onChangeText={setApiKey}
-                        placeholder={
-                          provider.configured && provider.api_key_masked
-                            ? compactMask(provider.api_key_masked)
-                            : tr('connect_guide_apikey_placeholder')
-                        }
-                        secureTextEntry
-                      />
-                      {!!keysUrl && (
-                        <Pressable
-                          accessibilityRole="link"
-                          hitSlop={6}
-                          onPress={() => openWebPage(keysUrl)}
-                          style={styles.keyLink}>
-                          <Text style={styles.link}>{tr('connect_guide_key_link')}</Text>
-                          <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
-                        </Pressable>
-                      )}
-
-                      {!!provider.api_base_field && (
+                      {!isCustomProvider && (
                         <>
-                          <Text style={styles.label}>{tr('connect_guide_apibase')}</Text>
-                          {getLang() === 'zh' && presets.length > 1 && (
-                            <View style={styles.chips}>
-                              {presets.map(p => (
-                                <Chip
-                                  key={p.value}
-                                  label={labelText(p.label, p.value)}
-                                  active={p.value === apiBase.trim()}
-                                  onPress={() => setApiBase(p.value)}
-                                />
-                              ))}
+                          {isInferway && (
+                            <View style={styles.trialCard}>
+                              <Text style={styles.trialText}>{tr('connect_guide_inferway_trial')}</Text>
+                              <View style={styles.trialLinks}>
+                                {!!keysUrl && (
+                                  <Pressable
+                                    accessibilityRole="link"
+                                    hitSlop={6}
+                                    onPress={() => openWebPage(keysUrl)}
+                                    style={({pressed}) => [styles.link, pressed && styles.pressed]}>
+                                    <Text style={styles.link}>{tr('connect_guide_inferway_signup')}</Text>
+                                    <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+                                  </Pressable>
+                                )}
+                                {!!provider.topup_url && (
+                                  <Pressable
+                                    accessibilityRole="link"
+                                    hitSlop={6}
+                                    onPress={() => openWebPage(provider.topup_url!)}
+                                    style={({pressed}) => [styles.link, pressed && styles.pressed]}>
+                                    <Text style={styles.link}>{tr('connect_guide_inferway_topup')}</Text>
+                                    <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+                                  </Pressable>
+                                )}
+                              </View>
                             </View>
                           )}
+
+                          <Text style={styles.label}>{tr('connect_guide_apikey')}</Text>
                           <TextInput
                             {...field}
                             style={[styles.input, styles.mono]}
-                            value={apiBase}
-                            onChangeText={setApiBase}
-                            placeholder={provider.api_base_default || provider.api_base_placeholder || ''}
-                            keyboardType="url"
+                            value={apiKey}
+                            onChangeText={setApiKey}
+                            placeholder={
+                              provider.configured && provider.api_key_masked
+                                ? compactMask(provider.api_key_masked)
+                                : tr('connect_guide_apikey_placeholder')
+                            }
+                            secureTextEntry
                           />
+                          {!!keysUrl && !isInferway && (
+                            <Pressable
+                              accessibilityRole="link"
+                              hitSlop={6}
+                              onPress={() => openWebPage(keysUrl)}
+                              style={styles.keyLink}>
+                              <Text style={styles.link}>{tr('connect_guide_key_link')}</Text>
+                              <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+                            </Pressable>
+                          )}
+
+                          {!!provider.api_base_field && (
+                            <>
+                              <Text style={styles.label}>{tr('connect_guide_apibase')}</Text>
+                              {getLang() === 'zh' && presets.length > 1 && (
+                                <View style={styles.chips}>
+                                  {presets.map(p => (
+                                    <Chip
+                                      key={p.value}
+                                      label={labelText(p.label, p.value)}
+                                      active={p.value === apiBase.trim()}
+                                      onPress={() => setApiBase(p.value)}
+                                    />
+                                  ))}
+                                </View>
+                              )}
+                              <TextInput
+                                {...field}
+                                style={[styles.input, styles.mono]}
+                                value={apiBase}
+                                onChangeText={setApiBase}
+                                placeholder={provider.api_base_default || provider.api_base_placeholder || ''}
+                                keyboardType="url"
+                              />
+                            </>
+                          )}
                         </>
                       )}
 
@@ -418,14 +485,32 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
       <PickerSheet
         visible={picking === 'provider'}
         title={tr('connect_guide_provider')}
-        options={options.map(p => ({value: p.id, label: labelText(p.label, p.id)}))}
+        options={[
+          ...options.map(p => ({value: p.id, label: labelText(p.label, p.id)})),
+          {value: ADD_CUSTOM_PROVIDER, label: tr('connect_guide_add_custom')},
+        ]}
         selected={providerId}
         onSelect={id => {
+          if (id === ADD_CUSTOM_PROVIDER) {
+            setPicking(null);
+            leaveSignIn();
+            setManualKey(false);
+            setCustomOpen(true);
+            return;
+          }
           leaveSignIn();
           setManualKey(false);
           pickProvider(id);
         }}
         onClose={() => setPicking(null)}
+      />
+      <CustomProviderSheet
+        target={customOpen ? 'new' : null}
+        onClose={() => setCustomOpen(false)}
+        onSaved={async name => {
+          await onCustomSaved(name);
+        }}
+        onDelete={() => undefined}
       />
       <PickerSheet
         visible={picking === 'model'}
@@ -455,6 +540,10 @@ const useStyles = makeStyles(t => ({
   title: {fontSize: 26, lineHeight: 34, fontWeight: '600', letterSpacing: -0.7, color: t.t1, marginTop: 20},
   lead: {fontSize: 14, lineHeight: 22, color: t.t2, marginTop: 8, marginBottom: 24},
   loading: {marginTop: 24},
+  guideLink: {flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: -14, marginBottom: 18},
+  trialCard: {padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: t.line1, backgroundColor: t.bg1, marginBottom: 14},
+  trialText: {fontSize: 12, lineHeight: 18, color: t.t2},
+  trialLinks: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, marginTop: 6},
   card: {padding: 16, borderRadius: radius.lg, borderWidth: 1, borderColor: t.line1, backgroundColor: t.bg1},
   switch: {alignSelf: 'center', marginTop: 16},
   switchText: {fontSize: 14, color: t.t2, fontWeight: '500'},

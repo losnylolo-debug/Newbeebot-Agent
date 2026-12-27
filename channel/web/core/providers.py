@@ -208,6 +208,10 @@ PROVIDER_MODELS = OrderedDict([
                 "keys_url": "https://inferway.ai/r/C8EJGF7G",
             },
         ],
+        # A registered account gets its default API key on first sign-in and a
+        # daily free quota, so signing up comes before any top-up; the direct
+        # recharge page is offered alongside for when the quota is used up.
+        "topup_url": "https://inferway.ai/console/billing",
         "models": _inferway_chat_models(),
     }),
     ("linkai", {

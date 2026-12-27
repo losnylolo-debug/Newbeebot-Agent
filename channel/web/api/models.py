@@ -967,6 +967,7 @@ class ModelsHandler:
                 "api_base_default": p.get("api_base_default") or "",
                 "api_base_placeholder": p.get("api_base_placeholder") or "",
                 "api_base_presets": p.get("api_base_presets") or [],
+                "topup_url": p.get("topup_url") or "",
                 # Raw stored overlay (overrides + tombstones), so the editor can
                 # tell what the user actually changed from the presets.
                 "catalog": overrides,

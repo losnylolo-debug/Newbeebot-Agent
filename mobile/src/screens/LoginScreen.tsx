@@ -1,4 +1,5 @@
 import {
+  faArrowUpRightFromSquare,
   faCertificate,
   faChevronLeft,
   faCircleCheck,
@@ -21,6 +22,7 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {isPublicCleartext} from '../api/http';
+import {openWebPage} from '../navigation/openWeb';
 import {addressCandidates, parsePairLink, type PairTarget} from '../api/pairing';
 import logo from '../assets/logo-mark.png';
 import {importCaCertificate, listCaCertificates, removeCaCertificate, type CaCert} from '../files/caCert';
@@ -29,7 +31,7 @@ import {usePairAction} from '../components/PairFlow';
 import {QrScanner, qrScannerAvailable, qrScannerShowsBusy} from '../components/QrScanner';
 import {ChoiceSheet, ConfirmSheet} from '../components/settings';
 import {SHEET_DISMISS_MS} from '../components/Sheet';
-import {tr, trf, useLangStore, type Lang} from '../i18n';
+import {getLang, tr, trf, useLangStore, type Lang} from '../i18n';
 import {isLocalKernelAvailable, LOCAL_SERVER_ID} from '../kernel/localKernel';
 import {activeServer, describeConnectError, useServerStore} from '../store/serverStore';
 import {radius} from '../theme/palette';
@@ -315,6 +317,21 @@ export function LoginScreen() {
                 )}
               </Pressable>
             )}
+
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() =>
+                openWebPage(
+                  getLang() === 'zh'
+                    ? 'https://docs.cowagent.ai/zh/guide/mobile'
+                    : 'https://docs.cowagent.ai/guide/mobile',
+                )
+              }
+              style={({pressed}) => [styles.guideLink, pressed && styles.remoteLinkPressed]}>
+              <Text style={styles.guideLinkText}>{tr('connect_guide_guide_link')}</Text>
+              <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
+            </Pressable>
           </>
         ) : (
           <>
@@ -469,6 +486,16 @@ const useStyles = makeStyles(t => ({
     marginTop: 12,
   },
   remoteLinkText: {fontSize: 14, color: t.t2, fontWeight: '500'},
+  remoteLinkPressed: {opacity: 0.6},
+  guideLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 40,
+    marginTop: 4,
+  },
+  guideLinkText: {fontSize: 13, color: t.accent, fontWeight: '500'},
   label: {fontSize: 12, color: t.t3, marginBottom: 8, marginTop: 4, letterSpacing: 0.2},
   input: {
     height: 48,
