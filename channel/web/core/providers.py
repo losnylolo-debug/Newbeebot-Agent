@@ -47,6 +47,20 @@ _COWAGENT_MODELS = [
     "kimi-k3.1-pro", "kimi-k3",
 ]
 
+def _inferway_chat_models():
+    """Inferway's chat models as its API names them, from the bundled seed.
+
+    The seed also carries the video models; those are not chat models, so the
+    picker stays free of them — the video skill reads its list from the API.
+    """
+    try:
+        from models.inferway_catalog_seed import INFERWAY_MODEL_SEED
+    except Exception:
+        return []
+    return [m["name"] for m in INFERWAY_MODEL_SEED
+            if "text" in (m.get("capabilities") or [])]
+
+
 # Generic placeholder hints surfaced in the web console. We deliberately
 # show the version-path tail (e.g. "/v1") so users are reminded to type
 # the full base URL. The form is intentionally vague (`...../v1`) so it
@@ -177,6 +191,24 @@ PROVIDER_MODELS = OrderedDict([
             },
         ],
         "models": _COWAGENT_MODELS,
+    }),
+    # Bundled for the mobile app: a fresh install can start on this one key and
+    # reach both the chat models and the video models (same key, same site).
+    # A new Inferway account gets trial credit, so the form links to sign-up.
+    (const.INFERWAY, {
+        "label": "Inferway",
+        "api_key_field": "inferway_api_key",
+        "api_base_key": "inferway_api_base",
+        "api_base_default": const.INFERWAY_API_BASE,
+        "api_base_placeholder": _PLACEHOLDER_V1,
+        "api_base_presets": [
+            {
+                "label": {"zh": "Inferway（送试用额度）", "en": "Inferway (free trial credit)"},
+                "value": const.INFERWAY_API_BASE,
+                "keys_url": "https://inferway.ai/r/C8EJGF7G",
+            },
+        ],
+        "models": _inferway_chat_models(),
     }),
     ("linkai", {
         "label": "LinkAI",

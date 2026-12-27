@@ -18,6 +18,7 @@ MiniMax = "minimax"
 DEEPSEEK = "deepseek"
 MIMO = "mimo"  # Xiaomi MiMo
 COWAGENT = "cowagent"  # CowAgent model API, OpenAI-compatible
+INFERWAY = "inferway"  # Inferway model API, OpenAI-compatible (bundled for the mobile app)
 CUSTOM = "custom"  # custom OpenAI-compatible API, bot_type won't auto-switch on model change
 MODELSCOPE = "modelscope"
 
@@ -25,6 +26,10 @@ MODELSCOPE = "modelscope"
 # only works against the site that issued it.
 COWAGENT_API_BASE_CN = "https://api.cowagent.cn/v1"
 COWAGENT_API_BASE_GLOBAL = "https://api.cowagent.ai/v1"
+
+# Inferway model API (chat, video generation). One site; keys come from the
+# Inferway console, and a new account gets trial credit there.
+INFERWAY_API_BASE = "https://api.inferway.ai/v1"
 
 # Model list
 # Claude (Anthropic)

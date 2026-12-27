@@ -267,37 +267,51 @@ export function LoginScreen() {
             <Image source={logo} style={styles.logo} />
             <Text style={styles.eyebrow}>COWAGENT</Text>
             <Text style={styles.title}>{tr('connect_welcome_title')}</Text>
-            <Text style={styles.lead}>{tr('connect_welcome_lead_remote')}</Text>
+            <Text style={styles.lead}>{local ? tr('connect_welcome_lead') : tr('connect_welcome_lead_remote')}</Text>
 
             {errorBox}
 
             <View style={styles.spacer} />
-            {/* Remote-first: the phone is the review & remote-control companion of a PC. */}
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy}
-              onPress={() => go('remote')}
-              style={({pressed}) => [styles.button, styles.nextButton, pressed && styles.buttonPressed]}>
-              {pairing.busy ? (
-                <ActivityIndicator color={t.onAccent} />
-              ) : (
-                <Text style={styles.buttonText}>{tr('connect_pc_title')}</Text>
-              )}
-            </Pressable>
-            {local && (
+            {/* Local-first: the phone runs the agent itself; a computer is optional muscle. */}
+            {local ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => go('local')}
+                  style={({pressed}) => [styles.button, styles.nextButton, pressed && styles.buttonPressed]}>
+                  {pending ? (
+                    <ActivityIndicator color={t.onAccent} />
+                  ) : (
+                    <Text style={styles.buttonText}>{tr('connect_local_title')}</Text>
+                  )}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  disabled={busy}
+                  onPress={() => go('remote')}
+                  style={styles.remoteLink}>
+                  {pairing.busy ? (
+                    <ActivityIndicator color={t.t3} />
+                  ) : (
+                    <>
+                      <Icon icon={faKeyboard} size={13} color={t.t2} />
+                      <Text style={styles.remoteLinkText}>{tr('connect_remote_link')}</Text>
+                    </>
+                  )}
+                </Pressable>
+              </>
+            ) : (
               <Pressable
                 accessibilityRole="button"
-                hitSlop={8}
                 disabled={busy}
-                onPress={() => go('local')}
-                style={styles.remoteLink}>
-                {pending ? (
-                  <ActivityIndicator color={t.t3} />
+                onPress={() => go('remote')}
+                style={({pressed}) => [styles.button, styles.nextButton, pressed && styles.buttonPressed]}>
+                {pairing.busy ? (
+                  <ActivityIndicator color={t.onAccent} />
                 ) : (
-                  <>
-                    <Icon icon={faKeyboard} size={13} color={t.t2} />
-                    <Text style={styles.remoteLinkText}>{tr('connect_local_link')}</Text>
-                  </>
+                  <Text style={styles.buttonText}>{tr('connect_pc_title')}</Text>
                 )}
               </Pressable>
             )}

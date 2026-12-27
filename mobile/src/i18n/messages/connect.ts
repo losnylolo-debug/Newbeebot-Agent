@@ -1,9 +1,10 @@
 const zh = {
   connect_welcome_title: '开始使用 Newbeebot',
-  connect_welcome_lead: 'Agent 直接运行在这台手机上，数据也存在本机。授权后还能使用日历、通讯录、相册、位置等手机能力。',
+  connect_welcome_lead: 'Agent 直接运行在这台手机上，数据也存在本机。首次使用填一个模型 API Key 即可（推荐 Inferway，新用户送试用额度）；也能远程连电脑，重活交给它。',
   connect_welcome_lead_remote: '手机是电脑端的随身遥控：审核任务、远程控制、随时对话，重活都在电脑上跑。',
   connect_pc_title: '连接电脑',
   connect_local_link: '使用内置 Agent（在本机运行）',
+  connect_local_title: '直接开始（不用电脑）',
   connect_start: '开始使用',
   connect_remote_link: '连接电脑或服务器上的 Newbeebot',
   connect_manual: '输入地址连接',
@@ -84,11 +85,12 @@ const zh = {
 const en: Record<keyof typeof zh, string> = {
   connect_welcome_title: 'Get started with Newbeebot',
   connect_welcome_lead:
-    'The Agent runs right on this phone and keeps its data here. With your permission it can also use the calendar, contacts, photos and location.',
+    'The Agent runs right on this phone and keeps its data here. Start with one model API key (Inferway comes with free trial credit); you can also connect a computer and hand it the heavy work.',
   connect_welcome_lead_remote:
     'Your phone is the companion of your computer: approve tasks, control it remotely, and chat on the go while the heavy lifting stays on the PC.',
   connect_pc_title: 'Connect a computer',
   connect_local_link: 'Use the built-in agent (runs on this phone)',
+  connect_local_title: 'Start right away (no computer needed)',
   connect_start: 'Get started',
   connect_remote_link: 'Connect to Newbeebot on a computer or server',
   connect_manual: 'Enter an address',

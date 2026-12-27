@@ -22,13 +22,25 @@ import {Chip} from './ui';
 
 const TOTAL_STEPS = 2;
 const COWAGENT_PROVIDER_ID = 'cowagent';
+const INFERWAY_PROVIDER_ID = 'inferway';
 const CUSTOM_MODEL = '\u0000custom';
 
-/** Providers set up with a key, the CowAgent model service first. */
+/** A vendor that already has a key leads; then the phone's own vendor (Inferway), then the model service. */
+function providerRank(p: ProviderEntry): number {
+  if (p.configured) {
+    return 0;
+  }
+  if (p.id === INFERWAY_PROVIDER_ID) {
+    return 1;
+  }
+  return p.id === COWAGENT_PROVIDER_ID ? 2 : 3;
+}
+
+/** Providers set up with a key, the one that needs the least typing first. */
 const chatProviders = (providers: ProviderEntry[]) =>
   providers
     .filter(p => !p.is_custom && !!p.api_key_field)
-    .sort((a, b) => Number(b.id === COWAGENT_PROVIDER_ID) - Number(a.id === COWAGENT_PROVIDER_ID));
+    .sort((a, b) => providerRank(a) - providerRank(b));
 
 /** Same rule as the models page: a provider not set up yet starts on the preset for the UI language. */
 function initialBase(p: ProviderEntry): string {
@@ -98,7 +110,8 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
   useEffect(() => {
     load().then(
       list => {
-        const first = list.find(p => p.id === COWAGENT_PROVIDER_ID);
+        // The lead vendor: one already set up, else Inferway on the phone, else CowAgent.
+        const first = list[0];
         if (first) {
           pickProvider(first.id, list);
         }

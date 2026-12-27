@@ -313,6 +313,19 @@ def _discover_models(provider_id: str, api_key: str, api_base: str) -> List[Dict
     return models
 
 
+def _inferway_seed_models(capability=None) -> List[str]:
+    """Inferway model names from the bundled seed, optionally filtered by capability."""
+    try:
+        from models.inferway_catalog_seed import INFERWAY_MODEL_SEED
+    except Exception:
+        return []
+    return [
+        m["name"]
+        for m in INFERWAY_MODEL_SEED
+        if capability is None or capability in (m.get("capabilities") or [])
+    ]
+
+
 class ModelsHandler:
     """API for the unified Models console.
 
@@ -744,6 +757,8 @@ class ModelsHandler:
             "qwen3.6-plus",
             "doubao-seed-2-1-turbo",
         ],
+        # Inferway's multimodal chat models, in the bundled seed's order.
+        "inferway":  _inferway_seed_models("vision"),
         # LinkAI proxies the underlying vendor; surface a curated set of
         # multimodal models. The first entry is the auto-picked vision model,
         # then the cross-vendor baselines and each vendor's recommended default.
@@ -1175,6 +1190,7 @@ class ModelsHandler:
         ("zhipu",     "zhipu_ai_api_key",  const.GLM_5V_TURBO),
         ("minimax",   "minimax_api_key",   const.MINIMAX_M3),
         ("mimo",      "mimo_api_key",      const.MIMO_V2_6_PRO),
+        ("inferway",  "inferway_api_key",  "deepseek/deepseek-v4.1-flash-1214"),
     ]
 
     @staticmethod
@@ -1807,6 +1823,23 @@ class ModelsHandler:
                 entry["context_window"] = window
             if output:
                 entry["max_output_tokens"] = output
+        if pid == const.INFERWAY:
+            # The bundled seed knows each Inferway model's real modalities and
+            # budgets; the per-capability lists above only tag bare names.
+            try:
+                from models.inferway_catalog_seed import INFERWAY_MODEL_SEED
+                seed_by_name = {m["name"]: m for m in INFERWAY_MODEL_SEED}
+                for entry in merged.values():
+                    info = seed_by_name.get(entry["name"]) or {}
+                    for cap in info.get("capabilities") or []:
+                        if cap not in entry["capabilities"]:
+                            entry["capabilities"].append(cap)
+                    if info.get("context_window"):
+                        entry["context_window"] = info["context_window"]
+                    if info.get("max_output_tokens"):
+                        entry["max_output_tokens"] = info["max_output_tokens"]
+            except Exception:
+                pass
         return list(merged.values())
 
     @classmethod

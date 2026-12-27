@@ -19,13 +19,21 @@ description: Generate AI videos through Inferway's video models (Wan 3.0, Seedan
 
 ## 运行方式
 
-直接用 `node`（桌面客户端已内置 Node 24，并放在 PATH 里）。脚本在 `<base_dir>/scripts/video.mjs`。
+有 shell（桌面端 / 服务器）：
 
 ```bash
 node <base_dir>/scripts/video.mjs '{"action":"models"}'
 ```
 
-所有命令输出 JSON；`ok:false` 时看 `error` / `detail` 字段。**不要 cd 进技能目录**（技能目录会被重置），保存文件用绝对路径。
+**手机 App（没有 shell，只有 python 工具）**：用 python 工具跑同目录的 `video.py`（同一套 action、同样的 JSON 输出）：
+
+```
+python 工具：path=<base_dir>/scripts/video.py  args=["{\"action\":\"models\"}"]
+```
+
+python 工具单次最长 300 秒 → 手机上调 `wait` 时 `max_wait_seconds` 传 **240**（桌面 bash 可以到 480–540）。
+
+所有命令输出 JSON；`ok:false` 时看 `error` / `detail` 字段。**不要 cd 进技能目录**（技能目录会被重置），保存文件用绝对路径；手机上默认存到 `$AGENT_WORKSPACE/videos/`。
 
 ## 模型菜单怎么展示（必须照做）
 

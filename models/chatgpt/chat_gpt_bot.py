@@ -56,6 +56,9 @@ class ChatGPTBot(Bot, OpenAIImage, OpenAICompatibleBot):
             extra_headers = resolve_custom_headers(self._bot_type)
         elif self._bot_type == const.COWAGENT:
             self._api_key, self._api_base = resolve_cowagent_credentials()
+        elif self._bot_type == const.INFERWAY:
+            self._api_key = conf().get("inferway_api_key") or ""
+            self._api_base = conf().get("inferway_api_base") or const.INFERWAY_API_BASE
         else:
             self._api_key = conf().get("open_ai_api_key")
             self._api_base = conf().get("open_ai_api_base") or None
@@ -106,6 +109,10 @@ class ChatGPTBot(Bot, OpenAIImage, OpenAICompatibleBot):
         elif self._bot_type == const.COWAGENT:
             api_key, api_base = resolve_cowagent_credentials()
             model = conf().get("model", "gpt-3.5-turbo")
+        elif self._bot_type == const.INFERWAY:
+            api_key = conf().get("inferway_api_key")
+            api_base = conf().get("inferway_api_base") or const.INFERWAY_API_BASE
+            model = conf().get("model", "gpt-3.5-turbo")
         else:
             api_key = conf().get("open_ai_api_key")
             api_base = conf().get("open_ai_api_base")
@@ -133,6 +140,9 @@ class ChatGPTBot(Bot, OpenAIImage, OpenAICompatibleBot):
         providers keep the default routing. The CowAgent API serves every
         model, gpt-6 included, over Chat Completions."""
         if self._bot_type == const.COWAGENT:
+            return responses_adapter.API_TYPE_CHAT
+        if self._bot_type == const.INFERWAY:
+            # Inferway serves every model over Chat Completions.
             return responses_adapter.API_TYPE_CHAT
         is_custom, _ = parse_custom_bot_type(self._bot_type)
         if is_custom:
