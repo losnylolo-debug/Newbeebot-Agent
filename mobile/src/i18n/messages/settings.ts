@@ -61,7 +61,13 @@ const zh = {
 
   settings_group_agent: 'Agent',
   settings_group_display: '界面',
+  settings_group_service: '服务',
   settings_group_other: '其他',
+
+  settings_service_guide: '使用指南',
+  settings_service_signup: '注册 Inferway · 领免费 Key',
+  settings_service_topup: 'Inferway 充值直达',
+  settings_service_custom_api: '使用其他模型 API 接口（自定义）',
 
   // Shared row / form bits
   settings_a11y_title_value: '{title}，{value}',
@@ -403,7 +409,13 @@ const en: Record<keyof typeof zh, string> = {
 
   settings_group_agent: 'Agent',
   settings_group_display: 'Display',
+  settings_group_service: 'Services',
   settings_group_other: 'Other',
+
+  settings_service_guide: 'User guide',
+  settings_service_signup: 'Sign up for Inferway (free key)',
+  settings_service_topup: 'Top up Inferway',
+  settings_service_custom_api: 'Use another model API (custom endpoint)',
 
   // Shared row / form bits
   settings_a11y_title_value: '{title}, {value}',

@@ -6,13 +6,16 @@ import {
   faCircleHalfStroke,
   faCommentDots,
   faGaugeHigh,
+  faKey,
   faLanguage,
   faMicrochip,
   faMobileScreen,
+  faPlug,
   faServer,
   faShieldHalved,
   faTerminal,
   faUserShield,
+  faWallet,
 } from '@fortawesome/free-solid-svg-icons';
 import type {StackScreenProps} from '@react-navigation/stack';
 import React, {useEffect, useState} from 'react';
@@ -27,7 +30,7 @@ import {CardLabel, ChoiceSheet, Footnote, SettingCard, SettingRow} from '../comp
 import {showToast, ToastHost} from '../components/Toast';
 import {PageHeader} from '../components/ui';
 import {openWebPage} from '../navigation/openWeb';
-import {mobileGuideUrl} from '../config/links';
+import {INFERWAY_SIGNUP_URL, INFERWAY_TOPUP_URL, mobileGuideUrl} from '../config/links';
 import type {RootStackParamList} from '../navigation/types';
 import type {PermissionMode} from '../protocol/resources';
 import {useConfigStore} from '../store/configStore';
@@ -141,6 +144,31 @@ export function SettingsScreen({navigation}: Props) {
           </Pressable>
         </SettingCard>
 
+        <CardLabel>{tr('settings_group_service')}</CardLabel>
+        <SettingCard>
+          <SettingRow
+            icon={faBook}
+            title={tr('settings_service_guide')}
+            onPress={() => openWebPage(mobileGuideUrl(lang === 'zh'))}
+          />
+          <SettingRow
+            icon={faKey}
+            title={tr('settings_service_signup')}
+            onPress={() => openWebPage(INFERWAY_SIGNUP_URL)}
+          />
+          <SettingRow
+            icon={faWallet}
+            title={tr('settings_service_topup')}
+            onPress={() => openWebPage(INFERWAY_TOPUP_URL)}
+          />
+          <SettingRow
+            icon={faPlug}
+            title={tr('settings_service_custom_api')}
+            onPress={() => navigation.navigate('Models')}
+            last
+          />
+        </SettingCard>
+
         <CardLabel>{tr('settings_group_agent')}</CardLabel>
         <SettingCard>
           <SettingRow
@@ -189,11 +217,6 @@ export function SettingsScreen({navigation}: Props) {
 
         <CardLabel>{tr('settings_group_other')}</CardLabel>
         <SettingCard>
-          <SettingRow
-            icon={faBook}
-            title={tr('connect_guide_guide_link')}
-            onPress={() => openWebPage(mobileGuideUrl(lang === 'zh'))}
-          />
           <SettingRow icon={faUserShield} title={tr('perm_title')} onPress={() => navigation.navigate('Permissions')} />
           <SettingRow icon={faTerminal} title={tr('settings_logs')} onPress={() => navigation.navigate('Logs')} />
           <SettingRow
