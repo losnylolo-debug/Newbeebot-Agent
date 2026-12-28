@@ -187,29 +187,49 @@ export class HttpClient {
     if (!this.baseUrl) {
       throw new ApiError('network', 'Server address is not configured');
     }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs ?? HTTP_TIMEOUT_MS);
-    let res: Response;
     const baseUrl = this.baseUrl;
-    try {
-      // The token travels in the header. Letting the login cookie into the native
-      // cookie jar would hand it to every page the WebView opens on this server.
-      res = await fetch(this.url(path), {...init, credentials: 'omit', signal: controller.signal});
-      this.onReach?.(baseUrl, true);
-    } catch (e) {
-      this.onReach?.(baseUrl, false);
-      if (this.identity) {
-        this.identity.ok = false;
-        this.identity.at = 0;
+    // A fetch-level failure (no route, refused, DNS) means the request almost
+    // never reached the server, so sending it again is safe. Timeouts are not
+    // retried here: the server may have taken the request already.
+    const retryDelays = [600, 1800];
+    let lastError: unknown;
+    for (let attempt = 0; ; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs ?? HTTP_TIMEOUT_MS);
+      let res: Response;
+      try {
+        // The token travels in the header. Letting the login cookie into the native
+        // cookie jar would hand it to every page the WebView opens on this server.
+        res = await fetch(this.url(path), {
+          ...init,
+          credentials: 'omit',
+          signal: controller.signal,
+        });
+        this.onReach?.(baseUrl, true);
+      } catch (e) {
+        this.onReach?.(baseUrl, false);
+        if (this.identity) {
+          this.identity.ok = false;
+          this.identity.at = 0;
+        }
+        if (controller.signal.aborted) {
+          throw new ApiError('timeout', 'Request timed out');
+        }
+        lastError = e;
+        if (attempt >= retryDelays.length) {
+          break;
+        }
+        await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+        continue;
+      } finally {
+        clearTimeout(timer);
       }
-      if (controller.signal.aborted) {
-        throw new ApiError('timeout', 'Request timed out');
-      }
-      throw new ApiError('network', e instanceof Error ? e.message : String(e));
-    } finally {
-      clearTimeout(timer);
+      return await this.decode<T>(res);
     }
+    throw new ApiError('network', lastError instanceof Error ? lastError.message : String(lastError));
+  }
 
+  private async decode<T>(res: Response): Promise<T> {
     if (res.status === 401 || res.status === 403) {
       throw new ApiError('unauthorized', 'Authentication required', res.status);
     }

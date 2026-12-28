@@ -1,5 +1,6 @@
 import {create} from 'zustand';
 import {cancelRequest, deleteMessages, getHistory, sendMessage, serverFileUrl} from '../api/cowApi';
+import {ApiError} from '../api/http';
 import {STREAM_FLUSH_INTERVAL_MS} from '../config/defaults';
 import {
   type ChatFile,
@@ -210,6 +211,15 @@ interface ChatState {
  * history and list requests would queue behind the streams.
  */
 export const MAX_REPLYING = 2;
+
+/**
+ * A message whose send met a delivery-level network failure is resent on its
+ * own: up to 20 tries over roughly a minute of outage, so walking out of WiFi
+ * coverage mid-task does not end the task. A stop or a non-network error ends
+ * the loop at once.
+ */
+const SEND_NETWORK_RETRIES = 20;
+const SEND_NETWORK_RETRY_MS = 3_000;
 
 const without = <T>(map: Record<string, T>, key: string): Record<string, T> => {
   const next = {...map};
@@ -1112,15 +1122,33 @@ export const useChatStore = create<ChatState>((set, get) => {
         active: {...s.active, [sessionId]: {requestId: null, unsubscribe: null, stop: ctl.stop}},
       }));
 
+      // A delivery-level network failure is retried here instead of surfaced:
+      // a task that lost the network carries on by itself instead of waiting
+      // for a manual resend. The request never arrived, so resending is safe.
+      const sendBody = {
+        attachments: attachments?.map(a => ({
+          file_path: a.path,
+          file_name: a.name,
+          file_type: a.kind,
+        })),
+        isVoice: opts.voice,
+      };
+      const sendWithRetry = async () => {
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return await sendMessage(sessionId, text, agentParam(agentId), sendBody);
+          } catch (e) {
+            const transient = e instanceof ApiError && e.kind === 'network';
+            if (ctl.stopped || !transient || attempt >= SEND_NETWORK_RETRIES) {
+              throw e;
+            }
+            await new Promise(resolve => setTimeout(resolve, SEND_NETWORK_RETRY_MS));
+          }
+        }
+      };
+
       try {
-        const res = await sendMessage(sessionId, text, agentParam(agentId), {
-          attachments: attachments?.map(a => ({
-            file_path: a.path,
-            file_name: a.name,
-            file_type: a.kind,
-          })),
-          isVoice: opts.voice,
-        });
+        const res = await sendWithRetry();
         // Stopped before the server named the request: cancel it now, show nothing of it.
         if (ctl.stopped) {
           if (res.request_id) {

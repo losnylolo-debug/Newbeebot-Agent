@@ -10,6 +10,7 @@ import {StatusBar, StyleSheet} from 'react-native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {AppUpdateHost} from './components/AppUpdateHost';
+import {ErrorBoundary} from './components/ErrorBoundary';
 import {ImageViewerHost} from './components/FileViews';
 import {MessageMenuHost} from './components/MessageMenu';
 import {PairLinkHost} from './components/PairFlow';
@@ -72,29 +73,31 @@ export default function App() {
   return (
     <GestureHandlerRootView style={[styles.root, {backgroundColor: t.bg0}]}>
       <SafeAreaProvider>
-        <StatusBar
-          barStyle={t.isDark ? 'light-content' : 'dark-content'}
-          backgroundColor={barColor}
-        />
-        <React.Fragment key={lang}>
-          <NavigationContainer
-            ref={navigationRef}
-            theme={navTheme}
-            initialState={navState.current}
-            onReady={trackRoute}
-            onStateChange={state => {
-              navState.current = state;
-              trackRoute();
-            }}>
-            <RootNavigator />
-          </NavigationContainer>
-          <MessageMenuHost />
-          <ImageViewerHost />
-          {hydrated && <PairLinkHost />}
-          {hydrated && <PhoneHost />}
-          {hydrated && <SchedulerWatch />}
-          {hydrated && <AppUpdateHost />}
-        </React.Fragment>
+        <ErrorBoundary>
+          <StatusBar
+            barStyle={t.isDark ? 'light-content' : 'dark-content'}
+            backgroundColor={barColor}
+          />
+          <React.Fragment key={lang}>
+            <NavigationContainer
+              ref={navigationRef}
+              theme={navTheme}
+              initialState={navState.current}
+              onReady={trackRoute}
+              onStateChange={state => {
+                navState.current = state;
+                trackRoute();
+              }}>
+              <RootNavigator />
+            </NavigationContainer>
+            <MessageMenuHost />
+            <ImageViewerHost />
+            {hydrated && <PairLinkHost />}
+            {hydrated && <PhoneHost />}
+            {hydrated && <SchedulerWatch />}
+            {hydrated && <AppUpdateHost />}
+          </React.Fragment>
+        </ErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

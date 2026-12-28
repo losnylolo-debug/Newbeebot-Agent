@@ -1,4 +1,4 @@
-import type {McpServer} from '../protocol/resources';
+import type {McpTransport} from '../protocol/resources';
 
 /**
  * Ready-to-use MCP servers, so the editor starts from a working suggestion
@@ -11,7 +11,23 @@ export interface McpPreset {
   name: string;
   /** One line on what it adds, in the UI language. */
   desc: {zh: string; en: string};
-  server: Omit<McpServer, 'status'>;
+  /**
+   * McpServer minus its runtime-only fields, spelled out because Omit over an
+   * interface with an index signature collapses every property to unknown.
+   */
+  server: {
+    name: string;
+    type: McpTransport;
+    command?: string;
+    args?: string[];
+    env?: Record<string, string>;
+    url?: string;
+    headers?: Record<string, string>;
+    timeout?: number;
+    disabled?: boolean;
+    tool_name_prefix?: string;
+    scope?: string;
+  };
 }
 
 export const MCP_PRESETS: McpPreset[] = [

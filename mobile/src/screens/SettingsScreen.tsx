@@ -7,11 +7,11 @@ import {
   faCloudArrowUp,
   faCommentDots,
   faGaugeHigh,
+  faGift,
   faKey,
   faLanguage,
   faMicrochip,
   faMobileScreen,
-  faPlug,
   faServer,
   faShieldHalved,
   faTerminal,
@@ -148,12 +148,19 @@ export function SettingsScreen({navigation}: Props) {
         <CardLabel>{tr('settings_group_service')}</CardLabel>
         <SettingCard>
           <SettingRow
+            icon={faKey}
+            title={tr('settings_api_key_row')}
+            detail={tr('settings_service_apikey_detail')}
+            value={config?.model || (loading ? '…' : tr('common_not_configured'))}
+            onPress={() => navigation.navigate('Models')}
+          />
+          <SettingRow
             icon={faBook}
             title={tr('settings_service_guide')}
             onPress={() => openWebPage(mobileGuideUrl(lang === 'zh'))}
           />
           <SettingRow
-            icon={faKey}
+            icon={faGift}
             title={tr('settings_service_signup')}
             onPress={() => openWebPage(INFERWAY_SIGNUP_URL)}
           />
@@ -161,11 +168,6 @@ export function SettingsScreen({navigation}: Props) {
             icon={faWallet}
             title={tr('settings_service_topup')}
             onPress={() => openWebPage(INFERWAY_TOPUP_URL)}
-          />
-          <SettingRow
-            icon={faPlug}
-            title={tr('settings_service_custom_api')}
-            onPress={() => navigation.navigate('Models')}
           />
           <SettingRow
             icon={faCloudArrowUp}

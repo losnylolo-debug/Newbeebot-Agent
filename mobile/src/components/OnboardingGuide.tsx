@@ -323,7 +323,7 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
                                     accessibilityRole="link"
                                     hitSlop={6}
                                     onPress={() => openWebPage(signupUrl)}
-                                    style={({pressed}) => [styles.link, pressed && styles.pressed]}>
+                                    style={({pressed}) => [styles.linkBtn, pressed && styles.pressed]}>
                                     <Text style={styles.link}>{tr('connect_guide_inferway_signup')}</Text>
                                     <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
                                   </Pressable>
@@ -333,7 +333,7 @@ export function OnboardingGuide({agentId, onDone}: {agentId?: string; onDone: ()
                                     accessibilityRole="link"
                                     hitSlop={6}
                                     onPress={() => openWebPage(topupUrl)}
-                                    style={({pressed}) => [styles.link, pressed && styles.pressed]}>
+                                    style={({pressed}) => [styles.linkBtn, pressed && styles.pressed]}>
                                     <Text style={styles.link}>{tr('connect_guide_inferway_topup')}</Text>
                                     <Icon icon={faArrowUpRightFromSquare} size={10} color={t.accent} />
                                   </Pressable>
@@ -584,6 +584,7 @@ const useStyles = makeStyles(t => ({
   mono: {fontFamily: MONO, fontSize: 14},
   keyLink: {flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: -6, marginBottom: 14},
   link: {fontSize: 13, color: t.accent},
+  linkBtn: {flexDirection: 'row', alignItems: 'center', gap: 5},
   chips: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10},
   error: {fontSize: 13, lineHeight: 19, color: t.danger, marginTop: 8},
   footer: {paddingHorizontal: 24, paddingTop: 12, gap: 10, borderTopWidth: 1, borderTopColor: t.line1, backgroundColor: t.bg0},

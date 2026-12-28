@@ -90,6 +90,12 @@ const zh = {
   backup_part_mcp: 'MCP 服务器',
   backup_part_menu: '菜单',
   backup_part_config: '设置',
+  error_boundary_title: '出了点小问题',
+  error_boundary_desc: '界面遇到了一个意外错误，你的数据没有丢失。点下面的按钮恢复界面。',
+  error_boundary_restart: '恢复界面',
+  settings_api_key_row: '模型 API Key',
+  settings_api_key_configured: '已配置',
+  settings_service_apikey_detail: '选择模型厂商、填入 API Key，也可添加自定义 API',
 
   // MCP editor presets
   mcp_recommended: '推荐 MCP · 点一下填入',
@@ -463,6 +469,12 @@ const en: Record<keyof typeof zh, string> = {
   backup_part_mcp: 'MCP servers',
   backup_part_menu: 'Menu',
   backup_part_config: 'Settings',
+  error_boundary_title: 'Something went wrong',
+  error_boundary_desc: 'The screen hit an unexpected error. Your data is safe. Tap below to recover.',
+  error_boundary_restart: 'Recover screen',
+  settings_api_key_row: 'Model API Key',
+  settings_api_key_configured: 'Configured',
+  settings_service_apikey_detail: 'Pick a vendor, paste the key, or add a custom API',
 
   // MCP editor presets
   mcp_recommended: 'Recommended MCP · tap to fill',
