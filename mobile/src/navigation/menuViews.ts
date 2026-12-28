@@ -23,10 +23,12 @@ import {
   faBox,
   faBrain,
   faCartShopping,
+  faCloudArrowUp,
   faCode,
   faFilm,
   faGauge,
   faGlobe,
+  faKey,
   faLayerGroup,
   faLink,
   faListCheck,
@@ -39,10 +41,12 @@ import {
   faSliders,
   faTable,
   faTerminal,
+  faWallet,
 } from '@fortawesome/free-solid-svg-icons';
 import type {IconDefinition} from '@fortawesome/fontawesome-svg-core';
 import {fileFromPayload, type ChatFile} from '../files/chatFile';
-import {tr, type MessageKey} from '../i18n';
+import {INFERWAY_SIGNUP_URL, INFERWAY_TOPUP_URL, mobileGuideUrl} from '../config/links';
+import {getLang, tr, type MessageKey} from '../i18n';
 import type {MenuDoc, MenuItem} from '../protocol/resources';
 import {menuGroupLabel} from '../store/menuStore';
 
@@ -56,7 +60,9 @@ export type MenuRoute =
   | 'Knowledge'
   | 'Integrations'
   | 'Tasks'
-  | 'Logs';
+  | 'Logs'
+  | 'Models'
+  | 'Backup';
 
 type BuiltinView = {label: string; icon: IconDefinition; route: MenuRoute};
 
@@ -215,6 +221,32 @@ export const pinnedGroupLabel = () => menuGroupLabel({id: PINNED_GROUP, title: '
 /** The shared menu's own Artifacts entry, which this app lists in its place instead. */
 export const isPinnedMenuItem = (item: MenuItem) => item.type === 'builtin' && item.view === PINNED_VIEW;
 
+/**
+ * The always-first Services section: the four entry points a new user needs
+ * (guide, free key, top-up, custom model API) plus backup, kept at the top of
+ * the sidebar so they are on screen the moment the menu opens.
+ */
+function servicesSection(): MenuSection {
+  return {
+    id: 'services',
+    label: tr('settings_group_service'),
+    entries: [
+      {
+        key: 'service-guide',
+        label: tr('settings_service_guide'),
+        icon: faBook,
+        kind: 'link',
+        url: mobileGuideUrl(getLang() === 'zh'),
+        external: false,
+      },
+      {key: 'service-signup', label: tr('settings_service_signup'), icon: faKey, kind: 'link', url: INFERWAY_SIGNUP_URL, external: false},
+      {key: 'service-topup', label: tr('settings_service_topup'), icon: faWallet, kind: 'link', url: INFERWAY_TOPUP_URL, external: false},
+      {key: 'service-custom-api', label: tr('settings_service_custom_api'), icon: faPlug, kind: 'route', view: 'config', route: 'Models'},
+      {key: 'service-backup', label: tr('menu_backup'), icon: faCloudArrowUp, kind: 'route', view: 'config', route: 'Backup'},
+    ],
+  };
+}
+
 /** `local`: the active server is the embedded kernel. `showPinned`: this device's switch for Artifacts. */
 export function menuSections(doc: MenuDoc, local = false, showPinned = true): MenuSection[] {
   const pinned = showPinned
@@ -240,5 +272,6 @@ export function menuSections(doc: MenuDoc, local = false, showPinned = true): Me
   if (pinned && homeId === null) {
     sections.push({id: PINNED_GROUP, label: pinnedGroupLabel(), entries: [pinned]});
   }
-  return sections.filter(s => s.entries.length);
+  // Services leads, whatever the shared menu holds below it.
+  return [servicesSection(), ...sections.filter(s => s.entries.length)];
 }

@@ -4,6 +4,7 @@ import {
   faBook,
   faChevronRight,
   faCircleHalfStroke,
+  faCloudArrowUp,
   faCommentDots,
   faGaugeHigh,
   faKey,
@@ -165,6 +166,11 @@ export function SettingsScreen({navigation}: Props) {
             icon={faPlug}
             title={tr('settings_service_custom_api')}
             onPress={() => navigation.navigate('Models')}
+          />
+          <SettingRow
+            icon={faCloudArrowUp}
+            title={tr('menu_backup')}
+            onPress={() => navigation.navigate('Backup')}
             last
           />
         </SettingCard>

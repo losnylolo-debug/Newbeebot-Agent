@@ -17,6 +17,7 @@ import {AssetsConflictScreen} from '../screens/AssetsConflictScreen';
 import {AssetsFileScreen} from '../screens/AssetsFileScreen';
 import {AssetsHistoryScreen} from '../screens/AssetsHistoryScreen';
 import {AssetsVersionScreen} from '../screens/AssetsVersionScreen';
+import {BackupScreen} from '../screens/BackupScreen';
 import {BoardHistoryScreen} from '../screens/BoardHistoryScreen';
 import {BoardTaskCreateScreen} from '../screens/BoardTaskCreateScreen';
 import {BoardTaskInfoScreen} from '../screens/BoardTaskInfoScreen';
@@ -122,7 +123,7 @@ export function RootNavigator() {
       <View style={[styles.splash, {backgroundColor: t.bg0}]}>
         <View style={styles.brand}>
           <Logo size={80} />
-          <Text style={[styles.brandName, {color: t.t1}]}>CowAgent</Text>
+          <Text style={[styles.brandName, {color: t.t1}]}>Newbeebot</Text>
           <ActivityIndicator style={styles.brandSpinner} color={t.t3} />
         </View>
       </View>
@@ -216,6 +217,7 @@ export function RootNavigator() {
                 <Stack.Screen name="GuestShareLog" component={GuestShareLogScreen} />
                 <Stack.Screen name="McpDetail" component={McpDetailScreen} />
                 <Stack.Screen name="McpEdit" component={McpEditScreen} />
+                <Stack.Screen name="Backup" component={BackupScreen} />
                 <Stack.Screen name="Logs" component={LogsScreen} />
                 <Stack.Screen name="MenuEditor" component={MenuEditorScreen} />
                 <Stack.Screen name="Version" component={VersionScreen} />

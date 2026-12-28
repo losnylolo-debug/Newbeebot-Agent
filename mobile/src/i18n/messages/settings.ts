@@ -69,6 +69,31 @@ const zh = {
   settings_service_topup: 'Inferway 充值直达',
   settings_service_custom_api: '使用其他模型 API 接口（自定义）',
 
+  // Backup & restore
+  menu_backup: '备份与恢复',
+  backup_title: '备份与恢复',
+  backup_group_actions: '备份',
+  backup_local: '本地备份',
+  backup_local_desc: '把模型、MCP、菜单和设置存成一份 JSON，写进工作区',
+  backup_cloud: '云端备份',
+  backup_cloud_desc_on: '先本地存一份，再推送给你已连接的同步（云端或 Git）',
+  backup_cloud_desc_off: '先本地存一份；连接云端同步后才会上传',
+  backup_group_files: '备份文件',
+  backup_empty: '还没有备份。点上面的「本地备份」存第一份。',
+  backup_footnote: '恢复会覆盖当前的 MCP、菜单和设置；API Key 不在备份里，恢复后需重填。',
+  backup_restore: '恢复这份',
+  backup_restore_confirm_title: '恢复备份',
+  backup_restore_confirm_note: '这份备份保存于 {at}，恢复会覆盖当前设置',
+  backup_saved: '已备份到工作区 newbeebot/backups',
+  backup_cloud_done: '已备份并推送到云端',
+  backup_cloud_hint: '已本地备份；连接云端同步后可上传',
+  backup_part_mcp: 'MCP 服务器',
+  backup_part_menu: '菜单',
+  backup_part_config: '设置',
+
+  // MCP editor presets
+  mcp_recommended: '推荐 MCP · 点一下填入',
+
   // Shared row / form bits
   settings_a11y_title_value: '{title}，{value}',
   settings_hide: '隐藏',
@@ -416,6 +441,31 @@ const en: Record<keyof typeof zh, string> = {
   settings_service_signup: 'Sign up for Inferway (free key)',
   settings_service_topup: 'Top up Inferway',
   settings_service_custom_api: 'Use another model API (custom endpoint)',
+
+  // Backup & restore
+  menu_backup: 'Backup & restore',
+  backup_title: 'Backup & restore',
+  backup_group_actions: 'Backup',
+  backup_local: 'Local backup',
+  backup_local_desc: 'Save models, MCP, menu and settings as one JSON in the workspace',
+  backup_cloud: 'Cloud backup',
+  backup_cloud_desc_on: 'Writes locally first, then pushes to your connected sync (cloud or Git)',
+  backup_cloud_desc_off: 'Writes locally first; uploads once a cloud sync is connected',
+  backup_group_files: 'Backup files',
+  backup_empty: 'No backups yet. Tap "Local backup" above to save the first one.',
+  backup_footnote: 'Restoring overwrites the current MCP servers, menu and settings; API keys are not backed up and must be re-entered.',
+  backup_restore: 'Restore this',
+  backup_restore_confirm_title: 'Restore backup',
+  backup_restore_confirm_note: 'Saved on {at}; restoring overwrites current settings',
+  backup_saved: 'Backed up to newbeebot/backups in the workspace',
+  backup_cloud_done: 'Backed up and pushed to the cloud',
+  backup_cloud_hint: 'Backed up locally; connect a cloud sync to upload',
+  backup_part_mcp: 'MCP servers',
+  backup_part_menu: 'Menu',
+  backup_part_config: 'Settings',
+
+  // MCP editor presets
+  mcp_recommended: 'Recommended MCP · tap to fill',
 
   // Shared row / form bits
   settings_a11y_title_value: '{title}, {value}',

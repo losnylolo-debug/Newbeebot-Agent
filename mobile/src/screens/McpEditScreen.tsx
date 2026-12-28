@@ -4,10 +4,11 @@ import React, {useState} from 'react';
 import {ActivityIndicator, Pressable, ScrollView, Text, TextInput, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {testMcpServer} from '../api/cowApi';
+import {MCP_PRESETS} from '../config/mcpPresets';
 import {Icon} from '../components/Icon';
 import {ActionButton, Footnote, MONO, Toggle} from '../components/settings';
 import {Chip, PageHeader, Segmented} from '../components/ui';
-import {tr, trf} from '../i18n';
+import {tr, trf, getLang} from '../i18n';
 import type {RootStackParamList} from '../navigation/types';
 import type {McpProbe, McpServer, McpTransport} from '../protocol/resources';
 import {MCP_TRANSPORT_LABEL, mcpTransport, useMcpStore} from '../store/mcpStore';
@@ -71,6 +72,27 @@ export function McpEditScreen({route, navigation}: Props) {
 
   const edited = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
+    setSaveAnyway(false);
+  };
+
+  // A recommended server fills the form in one tap; the fields stay editable.
+  const applyPreset = (index: number) => {
+    const p = MCP_PRESETS[index];
+    if (!p) {
+      return;
+    }
+    setName(p.name);
+    setType(p.server.type);
+    setCommand(p.server.command ?? '');
+    setArgs((p.server.args ?? []).join('\n'));
+    setEnv(objectToKv(p.server.env));
+    setUrl(p.server.url ?? '');
+    setHeaders(objectToKv(p.server.headers));
+    setTimeoutValue(p.server.timeout ? String(p.server.timeout) : '');
+    setPrefix(String(p.server.tool_name_prefix ?? ''));
+    setScope(String(p.server.scope ?? ''));
+    setEnabled(!p.server.disabled);
+    setResult(null);
     setSaveAnyway(false);
   };
 
@@ -297,6 +319,18 @@ export function McpEditScreen({route, navigation}: Props) {
           keyboardShouldPersistTaps="handled">
           {mode === 'form' ? (
             <>
+              <Text style={styles.label}>{tr('mcp_recommended')}</Text>
+              <View style={styles.chips}>
+                {MCP_PRESETS.map((p, i) => (
+                  <Chip key={p.name} label={p.name} active={name === p.name && type === p.server.type} onPress={() => applyPreset(i)} />
+                ))}
+              </View>
+              {!!MCP_PRESETS.length && name && type && (
+                <Text style={styles.presetDesc}>
+                  {MCP_PRESETS.filter(p => p.name === name && p.server.type === type)[0]?.desc[getLang() === 'zh' ? 'zh' : 'en'] ?? ''}
+                </Text>
+              )}
+
               <Text style={styles.label}>{tr('common_name')}</Text>
               {input(name, setName, {placeholder: tr('mcp_name_ph')})}
 
@@ -439,6 +473,7 @@ const useStyles = makeStyles(t => ({
   flex: {flex: 1},
   body: {paddingHorizontal: 18, paddingTop: 4},
   label: {fontSize: 12, color: t.t3, marginTop: 18, marginBottom: 7},
+  presetDesc: {fontSize: 12, lineHeight: 18, color: t.t3, marginTop: 8},
   field: {
     minHeight: 46,
     paddingHorizontal: 14,

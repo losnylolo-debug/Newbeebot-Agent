@@ -81,6 +81,7 @@ export type RootStackParamList = {
   GuestShareLog: {slug: string; sessionId: string};
   McpDetail: {name: string};
   McpEdit: {name?: string} | undefined;
+  Backup: undefined;
   Logs: undefined;
   MenuEditor: undefined;
   Version: undefined;

@@ -267,7 +267,7 @@ export function LoginScreen() {
         {step === 'welcome' ? (
           <>
             <Image source={logo} style={styles.logo} />
-            <Text style={styles.eyebrow}>COWAGENT</Text>
+            <Text style={styles.eyebrow}>NEWBEEBOT</Text>
             <Text style={styles.title}>{tr('connect_welcome_title')}</Text>
             <Text style={styles.lead}>{local ? tr('connect_welcome_lead') : tr('connect_welcome_lead_remote')}</Text>
 
