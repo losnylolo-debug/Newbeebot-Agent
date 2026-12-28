@@ -20,6 +20,7 @@ let devicesList = [];
 let devicesCurrent = '';
 let devicesInstance = null;  // { id, name, version, managed }
 let devicesNet = null;       // /api/integrations: public_url, lan_urls, password_set
+let devicesRemote = null;    // /api/remote-access: tunnel + tailscale_url
 let devicesLoadFailed = false;
 let devicePairing = null;    // { pairing_id, code, link, urls, qr_image, expiresAt, expired }
 let devicePairTimer = null;
@@ -34,12 +35,20 @@ function loadDevicesView() {
         if (data.status === 'success') devicesNet = data;
         renderDevicesPage();
     }).catch(() => {});
+    fetch('/api/remote-access').then(r => r.json()).then(data => {
+        if (data.status === 'success') devicesRemote = data;
+        renderRemoteAccess();
+    }).catch(() => {});
     renderDevicesPage();
+    renderRemoteAccess();
     refreshInstanceStatus();
     clearInterval(devicesRefreshTimer);
     devicesRefreshTimer = setInterval(() => {
         if (document.getElementById('config-panel-devices')?.offsetParent === null) return stopDevicesView();
         if (!devicesRenaming) _loadDevices();
+        fetch('/api/remote-access').then(r => r.json()).then(data => {
+            if (data.status === 'success') { devicesRemote = data; renderRemoteAccess(); }
+        }).catch(() => {});
         loadAssetsSync();
     }, DEVICES_REFRESH_MS);
 }
@@ -65,9 +74,76 @@ function _loadDevices() {
 function renderDevicesPage() {
     if (!document.getElementById('config-panel-devices')) return;
     renderDevicesSelf();
+    renderRemoteAccess();
     renderDevicesOut();
     renderDevicesIn();
     if (typeof _syncInstancesChanged === 'function') _syncInstancesChanged();
+}
+
+// ---------------------------------------------------------------------------
+// Remote access: built-in tunnel + Tailscale hint
+// ---------------------------------------------------------------------------
+
+function _raRow(icon, value, label) {
+    const copy = value
+        ? _devicesIconBtn('far fa-copy', 'ra_copy', `copyRemoteAccessUrl('${value.replace(/'/g, "\\'")}')`)
+        : '';
+    return `
+        <div class="flex items-center gap-2.5 py-1.5">
+            <div class="dev-row-icon"><i class="fas ${icon}"></i></div>
+            <div class="min-w-0 flex-1">
+                <div class="truncate font-mono text-sm text-slate-700 dark:text-slate-200">${escapeHtml(value || t('ra_pending'))}</div>
+                <div class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">${escapeHtml(label)}</div>
+            </div>
+            <div class="dev-row-actions">${copy}</div>
+        </div>`;
+}
+
+function renderRemoteAccess() {
+    const box = document.getElementById('ra-body');
+    const sw = document.getElementById('ra-switch');
+    if (!box || !sw) return;
+    const ra = devicesRemote;
+    const remote = instanceActive();
+    sw.disabled = !!remote || !ra;
+    sw.checked = !!(ra && ra.tunnel && ra.tunnel.enabled);
+    const rows = [];
+    if (ra && ra.tunnel && ra.tunnel.enabled) {
+        const url = ra.tunnel.url || '';
+        rows.push(_raRow('fas fa-earth-asia', url, t(url ? 'ra_tunnel_active' : 'ra_tunnel_starting')));
+    }
+    if (ra && ra.tailscale_url) rows.push(_raRow('fas fa-network-wired', ra.tailscale_url, t('ra_tailscale')));
+    const err = ra && ra.tunnel && !ra.tunnel.running && ra.tunnel.enabled && ra.tunnel.last_error;
+    box.innerHTML = rows.join('')
+        + (err ? `<div class="mt-1 text-xs text-amber-600 dark:text-amber-400"><i class="fas fa-triangle-exclamation mr-1"></i>${escapeHtml(ra.tunnel.last_error)}</div>` : '');
+}
+
+function onRemoteAccessSwitch(input) {
+    if (instanceActive()) { input.checked = !!(devicesRemote && devicesRemote.tunnel && devicesRemote.tunnel.enabled); return; }
+    fetch('/api/remote-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: input.checked }),
+    }).then(r => r.json()).then(data => {
+        if (data.status !== 'success') throw new Error(data.message || '');
+        devicesRemote = data;
+        _shareToast(input.checked ? t('ra_started') : t('ra_stopped'));
+    }).catch(() => {
+        _shareToast(t('ra_failed'));
+    }).finally(() => {
+        setTimeout(() => {
+            fetch('/api/remote-access').then(r => r.json()).then(data => {
+                if (data.status === 'success') { devicesRemote = data; renderRemoteAccess(); }
+            }).catch(() => {});
+        }, 1500);
+        renderRemoteAccess();
+    });
+}
+
+function copyRemoteAccessUrl(url) {
+    copyToClipboard(url)
+        .then(() => _shareToast(t('ra_copied')))
+        .catch(() => _shareToast(t('shares_copy_failed')));
 }
 
 /** What the device the console drives calls itself. */

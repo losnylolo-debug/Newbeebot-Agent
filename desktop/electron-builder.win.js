@@ -126,10 +126,11 @@ config.win = { ...config.win, signtoolOptions: { sign: customSign, signingHashAl
 // macOS build (which never creates resources/bin) never references it.
 // Also ships the bundled node.exe (used by skills/scripts that are plain
 // JavaScript, e.g. the Inferway video-generation skill) and opencode.exe
-// (the OpenCode CLI behind the built-in "OpenCode 编程" external Agent).
+// (the OpenCode CLI behind the built-in "OpenCode 编程" external Agent) and
+// cloudflared.exe (the quick tunnel behind Settings > Devices > Remote access).
 config.extraResources = [
   ...(config.extraResources || []),
-  { from: 'resources/bin', to: 'bin', filter: ['rg.exe', 'node.exe', 'opencode.exe'] },
+  { from: 'resources/bin', to: 'bin', filter: ['rg.exe', 'node.exe', 'opencode.exe', 'cloudflared.exe'] },
   // Keep the upstream MIT license text inside the installed app.
   { from: '../LICENSE', to: 'LICENSE' },
 ]

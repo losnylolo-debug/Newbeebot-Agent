@@ -323,6 +323,11 @@ available_setting = {
     # port would be open to visitors.
     "guest_share": {},
     "web_public_url": "",  # Address shown in API examples, share links and embed code; empty uses the page's own
+    # Built-in remote access: a quick tunnel (cloudflared) that gives this
+    # console a public https address from anywhere, no account needed.
+    "web_tunnel_enabled": False,  # Keep the quick tunnel running when the server is up
+    "web_tunnel_bin": "",  # Path to cloudflared; empty means the one on PATH / shipped with the app
+    "web_tunnel_auto_url": True,  # Save the tunnel's address into web_public_url when it appears
     "device_name": "",  # Name other devices show for this one; empty uses the computer's name
     "websites_base_url": "",  # Public URL prefix a static server exposes the Agent's websites/ dir at; empty disables published links
     "mcp_oauth_redirect_base": "",  # Base URL for MCP OAuth callback (e.g. http://your-ip:9899); empty uses local web console

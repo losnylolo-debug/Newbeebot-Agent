@@ -1821,9 +1821,13 @@ class WebChannel(ChatChannel):
             self._http_server = server
             server.prepare()
         from channel.web.api.integrations import record_listen
-        from channel.web.core import local_control
+        from channel.web.core import local_control, remote_access
         record_listen(host, port, scheme)
         local_control.publish(host, port, scheme)
+        try:
+            remote_access.startup()
+        except Exception as e:
+            logger.warning(f"[WebChannel] Remote access start failed: {e}")
         self._serve_loopback(build, host, port)
         SERVING.set()
         _log_startup_banner(scheme)
@@ -1849,6 +1853,10 @@ class WebChannel(ChatChannel):
             host, port = server.bind_addr[:2]
             record_listen(host, port, scheme)
             local_control.publish(host, port, scheme)
+            try:
+                remote_access.on_listen(host, port, scheme)
+            except Exception as e:
+                logger.warning(f"[WebChannel] Remote access restart failed: {e}")
             self._serve_loopback(build, host, port)
             if (host, port) == target and on_bound:
                 try:

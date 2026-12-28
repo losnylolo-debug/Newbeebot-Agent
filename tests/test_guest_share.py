@@ -811,7 +811,7 @@ def test_saving_the_listen_address_moves_the_server(guest_env, monkeypatch):
     data = put({"web_host": "0.0.0.0"})
     assert data["listen"] == {"host": "0.0.0.0", "port": 9876} and data["lan_urls"] == ["http://192.168.1.20:9876"]
     assert rebinds == [("0.0.0.0", 9876)] and config.conf()["web_host"] == "0.0.0.0"
-    with open(os.path.join(get_data_root(), "config.json")) as f:
+    with open(os.path.join(get_data_root(), "config.json"), encoding="utf-8-sig") as f:
         saved = json.load(f)
     assert saved["web_host"] == "0.0.0.0" and "web_port" not in saved
 

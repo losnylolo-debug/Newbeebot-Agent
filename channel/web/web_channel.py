@@ -52,6 +52,7 @@ from channel.web.api.guest import (  # noqa: F401
     GuestUploadHandler, GuestVoiceHandler,
 )
 from channel.web.api.integrations import IntegrationsHandler  # noqa: F401
+from channel.web.api.remote import RemoteAccessHandler  # noqa: F401
 from channel.web.api.knowledge import (  # noqa: F401
     KnowledgeActionHandler, KnowledgeGraphHandler, KnowledgeImportHandler,
     KnowledgeListHandler, KnowledgeReadHandler,
@@ -121,6 +122,7 @@ URLS = (
     # Guest share visitor pages (/share/<token>) and the owner's share API.
     *GUEST_URLS,
     '/api/integrations', 'IntegrationsHandler',
+    '/api/remote-access', 'RemoteAccessHandler',
     '/api/tools/bash/settings', 'BashSettingsHandler',
     '/api/tools/browser/settings', 'BrowserSettingsHandler',
     '/auth/login', 'AuthLoginHandler',
