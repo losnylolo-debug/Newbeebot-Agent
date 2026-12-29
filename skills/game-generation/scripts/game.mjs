@@ -118,10 +118,22 @@ function which(bin) {
 }
 
 function detectClis() {
-  const bins = ['qwen', 'cbc', 'codebuddy', 'kimi', 'iflow', 'taro', 'tma', 'coze', 'miniprogram-ci', 'hf'];
+  const bins = ['qwen', 'cbc', 'codebuddy', 'kimi', 'iflow', 'taro', 'tma', 'coze', 'miniprogram-ci', 'hf', 'blender'];
   const clis = {};
   for (const b of bins) {
-    const p = which(b);
+    let p = which(b);
+    // Blender on Windows usually installs to Program Files, off PATH.
+    if (!p && b === 'blender' && process.platform === 'win32') {
+      for (const base of ['C:\\Program Files\\Blender Foundation', 'D:\\Program Files\\Blender Foundation']) {
+        try {
+          for (const ver of fs.readdirSync(base)) {
+            const exe = path.join(base, ver, 'blender.exe');
+            if (fs.existsSync(exe)) { p = exe; break; }
+          }
+        } catch (_) {}
+        if (p) break;
+      }
+    }
     clis[b] = { installed: !!p, path: p };
   }
   let gpu = null;
@@ -212,7 +224,11 @@ function cmdLint() {
   const html = fs.readFileSync(idx, 'utf8');
   const warnings = [];
   if (!/<meta[^>]+name=["']viewport["']/i.test(html)) warnings.push('缺 viewport meta（手机上会缩成小字）');
-  if (/https?:\/\/(?!www\.w3\.org)/i.test(html)) warnings.push('引用了外部 URL（离线/内网会打不开，尽量内联）');
+  // 3D 模板允许从常用 CDN 引 three.js 等库；其他外链仍算 warning。
+  const CDN_OK = /(cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)/i;
+  const extUrls = html.match(/https?:\/\/[^\s"'<>)]+/gi) || [];
+  if (extUrls.some(u => !CDN_OK.test(u) && !/^https?:\/\/www\.w3\.org/i.test(u)))
+    warnings.push('引用了外部 URL（离线/内网会打不开，尽量内联；three.js 常用 CDN 除外）');
   if (!/<title>[^<]*<\/title>/i.test(html)) warnings.push('缺 <title>');
   if (/\{\{[A-Z_]+\}\}/.test(html)) warnings.push('还有未替换的模板占位符 {{...}}');
   if (fs.statSync(idx).size > 600 * 1024) warnings.push('index.html 超过 600KB，手机加载会慢');
