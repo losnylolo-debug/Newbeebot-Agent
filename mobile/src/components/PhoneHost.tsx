@@ -45,6 +45,7 @@ const ACTION_LABEL: Record<string, MessageKey> = {
   contacts: 'phone_ask_contacts',
   health: 'phone_ask_health',
   ui: 'phone_ask_ui',
+  listen: 'phone_ask_listen',
 };
 
 /** Runs the phone tools for the agent and asks the user what they need asked. */

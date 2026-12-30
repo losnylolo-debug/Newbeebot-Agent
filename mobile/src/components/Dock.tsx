@@ -52,6 +52,13 @@ interface Props {
   /** While a reply runs: holds the text for after it. Returning false keeps it in the box. */
   onQueue?: (text: string) => boolean | void;
   onVoice: (rec: Recording) => void;
+  /**
+   * One tap on the microphone while typing: the phone's own speech engine turns speech into
+   * text and drops it in the composer to edit. Long-press opens the hold-to-talk pad instead.
+   */
+  onDictate?: () => void;
+  /** On-device dictation is listening right now. */
+  dictating?: boolean;
   /** A voice message is still being turned into text. */
   transcribing: boolean;
   attachments: PendingAttachment[];
@@ -96,6 +103,8 @@ export const Dock = forwardRef<DockHandle, Props>(function DockInner(
     onStop,
     onQueue,
     onVoice,
+    onDictate,
+    dictating,
     transcribing,
     attachments,
     onRemoveAttachment,
@@ -368,16 +377,36 @@ export const Dock = forwardRef<DockHandle, Props>(function DockInner(
             </Pressable>
           ) : (
             <>
-              {/* Attachments alone still leave the choice of saying what to do with them. */}
-              {(voiceMode || !text.trim()) && (
+              {/* Voice mode goes back to typing. While typing, a tap dictates on the phone's
+                  own engine and a long press opens the hold-to-talk pad. */}
+              {voiceMode ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={voiceMode ? tr('composer_to_keyboard') : tr('composer_to_voice')}
+                  accessibilityLabel={tr('composer_to_keyboard')}
                   onPress={toggleVoice}
                   hitSlop={4}
                   style={({pressed}) => [styles.tool, pressed && styles.toolPressed]}>
-                  <Icon icon={voiceMode ? faKeyboard : faMicrophone} size={18} color={t.t2} />
+                  <Icon icon={faKeyboard} size={18} color={t.t2} />
                 </Pressable>
+              ) : (
+                !text.trim() && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('composer_to_voice')}
+                    accessibilityHint={tr('voice_dictate_hint')}
+                    onPress={() => (onDictate ? onDictate() : toggleVoice())}
+                    onLongPress={toggleVoice}
+                    delayLongPress={350}
+                    disabled={dictating}
+                    hitSlop={4}
+                    style={({pressed}) => [styles.tool, pressed && styles.toolPressed]}>
+                    {dictating ? (
+                      <ActivityIndicator size="small" color={t.accent} />
+                    ) : (
+                      <Icon icon={faMicrophone} size={18} color={t.t2} />
+                    )}
+                  </Pressable>
+                )
               )}
               {!voiceMode && hasContent && (
                 <Pressable

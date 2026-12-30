@@ -417,6 +417,35 @@ class WorkspaceService:
         with _WRITE_LOCKS[hash(key) % len(_WRITE_LOCKS)]:
             return self._write_text_locked(full, content, expected_mtime)
 
+    def create_text(self, rel_path: str, content: str) -> Dict:
+        """
+        Write a text file the app itself produces, which need not exist yet.
+
+        The editor's :meth:`write_text` edits what the user was looking at and
+        treats a missing path as a stale view. A backup or an export has no
+        earlier version, so the folder is created when missing and the file is
+        written fresh; an existing non-text file is still refused.
+        """
+        full = self.resolve(rel_path)
+        if os.path.isdir(full):
+            raise ValueError(f"Not a file: {rel_path}")
+        if not is_editable(classify_kind(full)):
+            raise ValueError(f"Not an editable text file: {self.to_rel(full)}")
+        encoded = (content or "").encode("utf-8")
+        if len(encoded) > MAX_TEXT_BYTES:
+            raise ValueError(f"Content too large: {len(encoded)} bytes")
+        directory = os.path.dirname(full)
+        if directory and not os.path.isdir(directory):
+            os.makedirs(directory, exist_ok=True)
+        key = unicodedata.normalize("NFC", os.path.normcase(full)).casefold()
+        with _WRITE_LOCKS[hash(key) % len(_WRITE_LOCKS)]:
+            self._replace_atomically(full, encoded)
+            return {
+                "path": self.to_rel(full),
+                "size": os.path.getsize(full),
+                "mtime": os.path.getmtime(full),
+            }
+
     def _write_text_locked(self, full: str, content: str,
                            expected_mtime: Optional[float]) -> Dict:
         """Check the editor version and publish under the same process lock."""

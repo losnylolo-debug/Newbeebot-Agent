@@ -158,6 +158,44 @@ def test_write_text_refuses_a_file_too_large_to_have_been_read_whole(tmp_path):
     assert big.stat().st_size == MAX_TEXT_BYTES + 10
 
 
+def test_create_text_makes_the_file_and_its_folder(tmp_path):
+    """A backup the app writes itself has no earlier version to protect."""
+    svc = _service(tmp_path)
+
+    result = svc.create_text("newbeebot/backups/b1.json", "{\"a\": 1}\n")
+
+    assert (tmp_path / "newbeebot" / "backups" / "b1.json").read_text(
+        encoding="utf-8") == "{\"a\": 1}\n"
+    assert result["path"] == "newbeebot/backups/b1.json"
+    assert result["size"] == 9
+
+
+def test_create_text_overwrites_an_existing_text_file(tmp_path):
+    _write(tmp_path / "old.md", "stale\n")
+
+    _service(tmp_path).create_text("old.md", "fresh\n")
+
+    assert (tmp_path / "old.md").read_text(encoding="utf-8") == "fresh\n"
+
+
+def test_create_text_refuses_binary_kinds(tmp_path):
+    with pytest.raises(ValueError):
+        _service(tmp_path).create_text("chart.png", "not an image")
+    assert not (tmp_path / "chart.png").exists()
+
+
+def test_create_text_rejects_path_escaping_the_workspace(tmp_path):
+    with pytest.raises(ValueError):
+        _service(tmp_path).create_text("../outside.txt", "tampered\n")
+    assert not (tmp_path.parent / "outside.txt").exists()
+
+
+def test_create_text_rejects_oversized_content(tmp_path):
+    with pytest.raises(ValueError):
+        _service(tmp_path).create_text("big.txt", "y" * (MAX_TEXT_BYTES + 1))
+    assert not (tmp_path / "big.txt").exists()
+
+
 def test_read_text_reports_clean_utf8_as_lossless(tmp_path):
     _write(tmp_path / "zh.md", "# 运动训练计划\n")
 

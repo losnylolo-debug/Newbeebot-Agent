@@ -76,12 +76,15 @@ class SpeechCapture(
       })
       r.startListening(Companion.request(context, language, preferOffline))
     }
-    // A pass that never answers ends here rather than leaving the mic claimed.
+    // A pass that never answers ends here rather than leaving the mic claimed. The
+    // watchdog posts ahead instead of waiting: the recognizer answers on the main
+    // thread, so blocking it would hold back the very callbacks being waited for.
     main {
-      if (!latch.await(LISTEN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-        finish()
-        fail("timeout", "Nothing was heard in time; tap the mic and speak again.")
-      }
+      Handler(Looper.getMainLooper()).postDelayed({
+        if (!answered) {
+          fail("timeout", "Nothing was heard in time; tap the mic and speak again.")
+        }
+      }, LISTEN_TIMEOUT_MS)
     }
   }
 

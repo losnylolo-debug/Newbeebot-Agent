@@ -2,10 +2,11 @@ import {
   faClockRotateLeft,
   faCloudArrowUp,
   faPlus,
+  faShareNodes,
 } from '@fortawesome/free-solid-svg-icons';
 import type {StackScreenProps} from '@react-navigation/stack';
 import React, {useCallback, useEffect, useState} from 'react';
-import {ActivityIndicator, RefreshControl, ScrollView, Text, View} from 'react-native';
+import {ActivityIndicator, RefreshControl, ScrollView, Share, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   assetsSync,
@@ -20,7 +21,7 @@ import {
   saveMcpServers,
   setCustomProvider,
   updateConfig,
-  writeWorkspaceText,
+  createWorkspaceText,
 } from '../api/cowApi';
 import {CardLabel, ChoiceSheet, Footnote, SettingCard, SettingRow} from '../components/settings';
 import {showToast, ToastHost} from '../components/Toast';
@@ -81,7 +82,7 @@ export function BackupScreen({navigation}: Props) {
   const insets = useSafeAreaInsets();
   const [files, setFiles] = useState<WorkspaceEntry[]>([]);
   const [sync, setSync] = useState<AssetsSync | null>(null);
-  const [busy, setBusy] = useState<'local' | 'cloud' | 'refresh' | null>(null);
+  const [busy, setBusy] = useState<'local' | 'cloud' | 'export' | 'refresh' | null>(null);
   const [restoring, setRestoring] = useState<BackupFile | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -146,7 +147,7 @@ export function BackupScreen({navigation}: Props) {
 
   const writeBackup = async (file: BackupFile): Promise<WorkspaceEntry> => {
     const path = `${BACKUP_DIR}/backup-${stamp()}.json`;
-    const res = await writeWorkspaceText(path, JSON.stringify(file, null, 2), null);
+    const res = await createWorkspaceText(path, JSON.stringify(file, null, 2));
     await load().catch(() => undefined);
     return {name: path.slice(path.lastIndexOf('/') + 1), path: res.path, abs_path: res.path, is_dir: false, kind: 'json', size: res.size, mtime: Math.floor(res.mtime / 1000)};
   };
@@ -178,6 +179,32 @@ export function BackupScreen({navigation}: Props) {
         showToast(tr('backup_cloud_hint'));
       }
     } catch (e) {
+      showToast(describeConnectError(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /**
+   * Keeps the backup and hands the same JSON to the system share sheet, so the user can send
+   * it to themselves (WeChat, mail, a drive). The one way to get a copy off the phone without
+   * connecting any cloud sync.
+   */
+  const exportBackup = async () => {
+    setBusy('export');
+    try {
+      const file = await collect();
+      const text = JSON.stringify(file, null, 2);
+      await createWorkspaceText(`${BACKUP_DIR}/backup-${stamp()}.json`, text);
+      await load().catch(() => undefined);
+      await Share.share(
+        {title: `newbeebot-backup-${stamp()}.json`, message: text},
+        {dialogTitle: tr('backup_export')},
+      );
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') {
+        return;
+      }
       showToast(describeConnectError(e));
     } finally {
       setBusy(null);
@@ -265,6 +292,12 @@ export function BackupScreen({navigation}: Props) {
             title={tr('backup_cloud')}
             detail={cloudReady ? tr('backup_cloud_desc_on') : tr('backup_cloud_desc_off')}
             onPress={backupCloud}
+          />
+          <SettingRow
+            icon={faShareNodes}
+            title={tr('backup_export')}
+            detail={tr('backup_export_desc')}
+            onPress={exportBackup}
             last
           />
         </SettingCard>

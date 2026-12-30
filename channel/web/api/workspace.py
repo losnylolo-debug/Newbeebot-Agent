@@ -283,10 +283,15 @@ class WorkspaceWriteHandler:
 
             agent_id = body.get("agent") or body.get("agent_id") or None
             svc, rel = _editable_target(raw_path, body.get("session") or None, agent_id)
-            try:
-                result = svc.write_text(rel, content, expected_mtime=body.get("expected_mtime"))
-            except WorkspaceConflictError as e:
-                return json.dumps({"status": "error", "code": "conflict", "message": str(e)})
+            if body.get("create"):
+                # A file the app itself produces (a backup, an export): it has no
+                # earlier version to protect, so it may be created here.
+                result = svc.create_text(rel, content)
+            else:
+                try:
+                    result = svc.write_text(rel, content, expected_mtime=body.get("expected_mtime"))
+                except WorkspaceConflictError as e:
+                    return json.dumps({"status": "error", "code": "conflict", "message": str(e)})
 
             # A memory or knowledge file feeds the vector index; re-embed it on
             # edit so search doesn't keep returning the stale pre-edit text.

@@ -148,7 +148,7 @@ McpClientRegistry = _mcp_tools.get('McpClientRegistry')
 
 from agent.tools.phone import (
     PhoneCalendar, PhoneContacts, PhoneDevice, PhoneHealth, PhoneLocation, PhoneOpen, PhonePhotos, PhoneShare,
-    PhoneUi,
+    PhoneUi, VoiceListen,
 )
 from agent.tools.computer import Computer
 
@@ -188,6 +188,7 @@ __all__ = [
     'PhoneDevice',
     'PhoneHealth',
     'PhoneUi',
+    'VoiceListen',
     'Computer',
 ]
 

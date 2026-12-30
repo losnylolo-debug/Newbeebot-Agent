@@ -20,6 +20,8 @@ const zh = {
   phone_tool_ui: '操作其他应用',
   phone_tool_ui_desc:
     '经你同意后，在其他应用里替你点击、输入和滚动；需在系统无障碍设置里单独开启，屏幕顶部全程显示每一步，可随时接管',
+  phone_tool_listen: '语音听写',
+  phone_tool_listen_desc: '用手机自带的语音识别听一次你说的话并返回文字；需要麦克风权限，不录音存盘',
   phone_platforms: '支持 {platforms}',
   phone_platform_android: 'Android',
   phone_platform_ios: 'iOS',
@@ -37,6 +39,7 @@ const zh = {
   phone_ask_contacts: '查找联系人',
   phone_ask_health: '读取你的健康数据',
   phone_ask_ui: '操作这个应用',
+  phone_ask_listen: '用麦克风听你说话',
   phone_health_steps: '步数',
   phone_health_sleep: '睡眠',
   phone_health_heart_rate: '心率',
@@ -81,6 +84,8 @@ const en: Record<keyof typeof zh, string> = {
   phone_tool_ui: 'Operate other apps',
   phone_tool_ui_desc:
     'With your OK, taps, types and scrolls in another app for you; turned on separately in Accessibility settings, every step shown at the top, take over any time',
+  phone_tool_listen: 'Voice dictation',
+  phone_tool_listen_desc: 'Listens once through the built-in speech recognition and returns the text; needs the microphone, nothing is recorded to disk',
   phone_platforms: 'On {platforms}',
   phone_platform_android: 'Android',
   phone_platform_ios: 'iOS',
@@ -98,6 +103,7 @@ const en: Record<keyof typeof zh, string> = {
   phone_ask_contacts: 'look up a contact',
   phone_ask_health: 'read your health data',
   phone_ask_ui: 'operate this app',
+  phone_ask_listen: 'listen to you through the microphone',
   phone_health_steps: 'Steps',
   phone_health_sleep: 'Sleep',
   phone_health_heart_rate: 'Heart rate',

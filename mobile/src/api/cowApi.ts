@@ -1027,6 +1027,22 @@ export async function writeWorkspaceText(
   });
 }
 
+/**
+ * Writes a file the app itself produced (a backup, an export). Unlike
+ * [writeWorkspaceText] the file need not exist yet: the server creates it and
+ * its folder, because a fresh backup has no earlier version to protect.
+ */
+export async function createWorkspaceText(
+  path: string,
+  content: string,
+  agentId?: string,
+  sessionId?: string,
+) {
+  return http.request<{path: string; size: number; mtime: number}>('/api/workspace/write', {
+    body: {path, content, create: true, agent_id: agentId, session: sessionId},
+  });
+}
+
 export async function getKnowledgeTree(agentId?: string) {
   return http.request<KnowledgeTree>(`/api/knowledge/list?${query({agent_id: agentId})}`);
 }

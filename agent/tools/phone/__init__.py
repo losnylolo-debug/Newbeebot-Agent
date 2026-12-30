@@ -9,8 +9,9 @@ from agent.tools.phone.phone_open import PhoneOpen
 from agent.tools.phone.phone_photos import PhonePhotos
 from agent.tools.phone.phone_share import PhoneShare
 from agent.tools.phone.phone_ui import PhoneUi
+from agent.tools.phone.voice_listen import VoiceListen
 
 __all__ = [
     "PhoneOpen", "PhoneLocation", "PhoneCalendar", "PhoneContacts", "PhonePhotos", "PhoneShare", "PhoneDevice",
-    "PhoneHealth", "PhoneUi",
+    "PhoneHealth", "PhoneUi", "VoiceListen",
 ]

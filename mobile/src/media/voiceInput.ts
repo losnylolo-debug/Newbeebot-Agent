@@ -1,3 +1,4 @@
+import {PermissionsAndroid, Platform} from 'react-native';
 import {deviceModule} from './cowNative';
 import {holdBackground} from './backgroundHold';
 
@@ -11,10 +12,10 @@ export interface SpeechResult {
 
 interface CowVoiceModule {
   /**
-   * One on-device listening pass. The native side answers through the callback: an error code
-   * and message, or the recognized text.
+   * One on-device listening pass, answered as a promise: `{text}` when something was heard,
+   * or a rejection whose `code` is one of the REASONS keys below.
    */
-  listenSpeech?(language: string, preferOffline: boolean, callback: (error: string | null, message: string | null, result: {text: string}) => void): void;
+  listenSpeech?(language: string, silent: boolean): Promise<{text: string}>;
 }
 
 const native = deviceModule<CowVoiceModule>();
@@ -47,12 +48,19 @@ const REASONS: Record<string, SpeechResult['error']> = {
  * network when it can. Returns empty text when the device has no recognizer, so a caller that
  * only checks `text` still works.
  */
-export function listenOnce(options: {language?: string; preferOffline?: boolean} = {}): Promise<SpeechResult> {
-  return new Promise((resolve) => {
-    if (!speechAvailable()) {
-      resolve({text: '', error: 'no_engine', message: 'This device has no on-device speech recognition.'});
-      return;
+export async function listenOnce(options: {language?: string; preferOffline?: boolean} = {}): Promise<SpeechResult> {
+  if (!speechAvailable()) {
+    return {text: '', error: 'no_engine', message: 'This device has no on-device speech recognition.'};
+  }
+  // The phone's recognizer reads the microphone from the app process, so ask for the
+  // permission up front instead of letting the pass fail and sending the user to Settings.
+  if (Platform.OS === 'android') {
+    const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+    if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+      return {text: '', error: 'permission_denied', message: 'Microphone access was not granted.'};
     }
+  }
+  return new Promise((resolve) => {
     const release = holdBackground();
     let settled = false;
     const done = (result: SpeechResult) => {
@@ -61,20 +69,19 @@ export function listenOnce(options: {language?: string; preferOffline?: boolean}
       release();
       resolve(result);
     };
-    // The native pass always answers within its own timeout; this only guards a lost callback.
+    // The native pass answers itself within its own timeout; this only guards a lost reply.
     const guard = setTimeout(() => done({text: '', error: 'failed', message: 'Listening did not answer in time.'}), 20_000);
-    try {
-      native!.listenSpeech!(options.language ?? 'zh-CN', options.preferOffline ?? false, (error, message, result) => {
+    native!
+      .listenSpeech!(options.language ?? 'zh-CN', options.preferOffline ?? false)
+      .then(result => {
         clearTimeout(guard);
-        if (error) {
-          done({text: '', error: REASONS[error] ?? 'failed', message: message || error});
-        } else {
-          done({text: result?.text?.trim() ?? ''});
-        }
+        done({text: result?.text?.trim() ?? ''});
+      })
+      .catch((e: unknown) => {
+        clearTimeout(guard);
+        const err = (e ?? {}) as {code?: unknown; message?: unknown};
+        const code = typeof err.code === 'string' ? err.code : 'failed';
+        done({text: '', error: REASONS[code] ?? 'failed', message: typeof err.message === 'string' && err.message ? err.message : code});
       });
-    } catch (e) {
-      clearTimeout(guard);
-      done({text: '', error: 'failed', message: e instanceof Error ? e.message : String(e)});
-    }
   });
 }

@@ -7,6 +7,7 @@ import {
   faHeartPulse,
   faImages,
   faLocationDot,
+  faMicrophone,
   faMobileScreen,
   faShareNodes,
 } from '@fortawesome/free-solid-svg-icons';
@@ -26,4 +27,5 @@ export const PHONE_TOOLS: Record<string, {icon: IconDefinition; title: MessageKe
   phone_device: {icon: faMobileScreen, title: 'phone_tool_device', desc: 'phone_tool_device_desc'},
   phone_health: {icon: faHeartPulse, title: 'phone_tool_health', desc: 'phone_tool_health_desc'},
   phone_ui: {icon: faHandPointer, title: 'phone_tool_ui', desc: 'phone_tool_ui_desc'},
+  voice_listen: {icon: faMicrophone, title: 'phone_tool_listen', desc: 'phone_tool_listen_desc'},
 };

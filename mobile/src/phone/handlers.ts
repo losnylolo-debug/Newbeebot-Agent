@@ -3,6 +3,7 @@ import {tr, type MessageKey} from '../i18n';
 import {cowNative, deviceModule} from '../media/cowNative';
 import {checkPermission, requestPermission, type AppPermission} from '../media/permissions';
 import {pickPhotos} from '../media/picker';
+import {listenOnce, speechAvailable} from '../media/voiceInput';
 import {setPurpose, showBlocked, showLocationOff} from './prompts';
 import {DAY_MS, describeSpan, formatLocal, nextDay, parseLocal} from './time';
 
@@ -591,6 +592,20 @@ const ui: Handler = {
   },
 };
 
+/** One listening pass on the phone's own speech engine, for the kernel's voice_listen tool. */
+const listen: Handler = {
+  ask: () => ({action: 'listen'}),
+  run: async () => {
+    const res = await listenOnce({language: 'zh-CN'});
+    if (res.text) {
+      return {text: res.text};
+    }
+    // The kernel knows a few refusal codes; the rest keep their wording for the model to read.
+    const code = res.error === 'permission_denied' || res.error === 'timeout' ? res.error : res.error === 'no_engine' ? 'unsupported' : 'failed';
+    throw new PhoneError(code, res.message);
+  },
+};
+
 /** What this phone can do for the agent. */
 export const HANDLERS: Record<string, Handler> =
   Platform.OS === 'android' || Platform.OS === 'ios' || harmony
@@ -606,6 +621,7 @@ export const HANDLERS: Record<string, Handler> =
         }),
         ...(healthNative && {phone_health: health}),
         ...(control && {phone_ui: ui}),
+        ...(Platform.OS === 'android' && speechAvailable() && {voice_listen: listen}),
       }
     : {};
 

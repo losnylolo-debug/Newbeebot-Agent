@@ -59,6 +59,7 @@ import {tr, trf} from '../i18n';
 import {LOCAL_SERVER_ID} from '../kernel/localKernel';
 import {canTakePhoto, pickDocuments, pickPhotos, takePhoto} from '../media/picker';
 import type {Recording} from '../media/types';
+import {listenOnce} from '../media/voiceInput';
 import {linkAsPage} from '../navigation/menuViews';
 import {openWebPage} from '../navigation/openWeb';
 import type {RootStackParamList} from '../navigation/types';
@@ -156,6 +157,9 @@ export function ChatScreen({route, navigation}: Props) {
     return resumed?.sessionId === sessionId ? resumed.draft : '';
   });
   const unsent = !!isNew && !messages.length;
+  // On-device dictation: the tap on the microphone. One pass at a time.
+  const [dictating, setDictating] = useState(false);
+  const dictatingRef = useRef(false);
   useEffect(() => {
     if (serverId) {
       trackOpenChat({serverId, sessionId, isNew: unsent, draft});
@@ -773,6 +777,39 @@ export function ChatScreen({route, navigation}: Props) {
   );
   const transcribing = useMemo(() => messages.some(m => m.transcribing), [messages]);
 
+  /**
+   * One dictation pass on the phone's own speech engine: the text lands in the composer
+   * for the user to read and edit before sending. Falls back to nothing on failure — the
+   * reason is shown, and the hold-to-talk pad stays on the mic's long press.
+   */
+  const dictate = useCallback(async () => {
+    if (dictatingRef.current) {
+      return;
+    }
+    dictatingRef.current = true;
+    setDictating(true);
+    try {
+      const res = await listenOnce({language: 'zh-CN'});
+      if (res.text) {
+        setDraft(prev => (prev.trim() ? `${prev.trimEnd()} ${res.text}` : res.text));
+        return;
+      }
+      if (res.error === 'no_engine') {
+        showToast(tr('voice_no_engine'));
+      } else if (res.error === 'permission_denied') {
+        showToast(tr('voice_need_mic'));
+      } else if (res.error === 'no_match' || res.error === 'timeout') {
+        showToast(tr('voice_not_heard'));
+      } else {
+        showToast(trf('voice_failed', {error: res.message ?? res.error ?? 'failed'}));
+      }
+    } finally {
+      dictatingRef.current = false;
+      setDictating(false);
+    }
+  }, []);
+
+
   const pick = useCallback(
     (source: AttachSource) => {
       setAttachOpen(false);
@@ -1260,6 +1297,8 @@ export function ChatScreen({route, navigation}: Props) {
                 }}
                 onQueue={queueText}
                 onVoice={sendVoice}
+                onDictate={dictate}
+                dictating={dictating}
                 transcribing={transcribing}
                 attachments={attachments}
                 onRemoveAttachment={id => useComposerStore.getState().remove(id)}
