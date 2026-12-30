@@ -39,6 +39,7 @@ class SpeechCapture(
   private val latch = CountDownLatch(1)
 
   @Volatile private var finished = false
+  @Volatile private var answered = false
   @Volatile private var recognizer: SpeechRecognizer? = null
 
   /** One listening pass; the answer arrives within LISTEN_TIMEOUT_MS. */
@@ -86,7 +87,8 @@ class SpeechCapture(
 
   private fun success(heard: String) {
     finish()
-    if (!promise.isResolved) {
+    if (!answered) {
+      answered = true
       val map = Arguments.createMap()
       map.putString("text", heard)
       main { promise.resolve(map) }
@@ -95,7 +97,10 @@ class SpeechCapture(
 
   private fun fail(code: String, message: String) {
     finish()
-    if (!promise.isResolved) main { promise.reject(code, message) }
+    if (!answered) {
+      answered = true
+      main { promise.reject(code, message) }
+    }
   }
 
   /** Hands the outcome over once and releases the recognizer. */
