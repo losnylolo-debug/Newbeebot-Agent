@@ -1,4 +1,8 @@
-<resources>
+﻿<resources>
+    <string name="background_work_channel">Background tasks</string>
+    <string name="background_work_channel_description">Shows when a task is actively running in the background.</string>
+    <string name="background_work_title">%1$s is working</string>
+    <string name="background_work_text">Your task continues while you use other apps.</string>
     <string name="app_name">Newbeebot</string>
     <string name="reminder_channel">Reminders</string>
     <string name="reply_channel">Replies</string>

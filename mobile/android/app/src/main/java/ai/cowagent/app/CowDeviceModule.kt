@@ -62,6 +62,34 @@ import org.json.JSONObject
 class CowDeviceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
   override fun getName() = "CowDevice"
 
+  init {
+    // Static callers such as the kernel's voice_listen tool need no context of their own.
+    SpeechCapture.setContext(context)
+  }
+
+  /** Starts a user-visible foreground service while an explicitly started task is active. */
+  @ReactMethod
+  fun holdBackground() {
+    BackgroundWorkService.start(reactApplicationContext.applicationContext)
+  }
+
+  /** Releases the foreground service after all JS background-work holders finish. */
+  @ReactMethod
+  fun releaseBackground() {
+    BackgroundWorkService.stop(reactApplicationContext.applicationContext)
+  }
+
+  /**
+   * On-device speech to text: listens once and resolves with what was heard, so a spoken
+   * message becomes composer text without a server round trip. Recognized by the phone's own
+   * speech engine; rejects with no_speech_engine when the phone has none, permission_denied
+   * when RECORD_AUDIO was not granted and timeout when nothing was said in time.
+   */
+  @ReactMethod
+  fun listenSpeech(language: String, silent: Boolean, promise: Promise) {
+    SpeechCapture(reactApplicationContext, promise).listen(language, silent)
+  }
+
   override fun getConstants(): Map<String, Any> {
     val context = reactApplicationContext
     val packages = context.packageManager

@@ -1,4 +1,4 @@
-> **Newbeebot 2.5.0 中文定制版（基于 CowAgent，MIT）**
+﻿> **Newbeebot 2.5.0 中文定制版（基于 CowAgent，MIT）**
 >
 > 本仓库是 [zhayujie/CowAgent](https://github.com/zhayujie/CowAgent) 的定制发行版，遵循上游 MIT License，保留原版权与许可声明（见 `LICENSE` 与 `NOTICE.md`）。产品名改为 **Newbeebot**，内置 Inferway（国内直连、支付宝充值）、4 个按用途分类的 Agent、27 个模型的能力/场景/价格标注、防误选确认、圣诞新年主题与飘雪、动态助手图标、图文使用指南。
 >
@@ -343,3 +343,60 @@ All kinds of contributions are welcome — new features, bug fixes, performance 
 ## 📌 Project Renaming Notice
 
 This project was previously named `chatgpt-on-wechat` and is now officially **CowAgent**. The old GitHub URL redirects automatically; existing users may optionally run `git remote set-url origin https://github.com/zhayujie/CowAgent.git` to update the local remote.
+
+---
+
+## 2026-12-30 更新包 v1（语音 + 后台 + 控制补丁）
+
+# Newbeebot 语音+控制更新包 v1（基于 v277 browser 版）
+
+> 目录结构与 v277 patch 的路径一致：把本目录下的文件覆盖到你源码树的同路径即可。
+> 基线 = `newbeebot-background-browser-v277`（含后台保活 + 无障碍控制增强），已验证你的
+> 2.7.5 APK 里**已有**无障碍控制（`CowControlService` + `AppControl` + `phone_ui`）和浏览器
+> 工具（`web_search` / `web_fetch` / `web_visit`），但**没有** v277 的后台保活，也**没有**
+> 端侧语音识别——本包把两边补齐。
+
+## 一、改了什么
+
+### 新增（3 个文件 + 1 处修改）
+
+| 文件 | 状态 | 作用 |
+|---|---|---|
+| `mobile/.../app/SpeechCapture.kt` | **新增** | 端侧语音识别：用系统自带 SpeechRecognizer，一次听写出 `{text}`；带 `listenBlocking` 静态入口给内核 Python 工具用 |
+| `mobile/.../app/CowDeviceModule.kt` | 修改 | 加了 `listenSpeech(language, silent, promise)` 桥接方法（其余 = v277 原版） |
+| `mobile/src/media/voiceInput.ts` | **新增** | JS 桥：`listenOnce()` / `speechAvailable()`，错误码映射成可读消息，听写期间用 `holdBackground` 保活防息屏断麦 |
+| `agent/tools/phone/voice_listen.py` | **新增** | 给 agent 的 `voice_listen` 工具（可选）：让 AI 主动"听你说"，而不是只能你打字 |
+
+### 随包带上的 v277 基线文件（覆盖即得）
+
+- `BackgroundWorkService.kt`（新文件）— 前台服务 + 部分wake lock，任务在后台继续跑，通知栏可见
+- `CowDeviceModule.kt` — 含 `holdBackground()` / `releaseBackground()`
+- `AndroidManifest.xml` — 加了 `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_DATA_SYNC` / `WAKE_LOCK` 三个权限和 service 声明（`RECORD_AUDIO` 基线已有，语音识别直接复用）
+- `strings.xml` — 加了后台任务通知的 4 条文案
+- `control/AppControl.kt` — 无障碍控 app：v277 加了**支付按钮拦截**（确认支付/立即支付/pay now 等中英文标签不代点，留给人按）+ WebView 点击兼容
+- `cowNative.ts` / `backgroundHold.ts` / `RealtimeClient.ts` — JS 侧保活接口 + **切后台不断线**（socket 重连）
+- `phone_ui.py` — 工具描述加了购物任务守则（停在支付前）
+
+## 二、合入步骤
+
+1. 覆盖文件（路径一一对应）；
+2. `cd android && ./gradlew assembleRelease`（或你平时的打包命令）；
+3. ⚠️ 和旧版签名不同的话，**先卸载旧版再装**（MEMORY 里记过这个坑）。
+
+## 三、怎么试
+
+**语音输入（端侧）**：
+- 聊天输入框接 `voiceInput.ts`：`const {text, error} = await listenOnce({language:'zh-CN'}); if (text) setInput(v => v + text)`；
+- 或直接在 agent 对话里说"用 voice_listen 听我说"（合入了 `voice_listen.py` 的话）；
+- 无 Google 语音服务的国产 ROM 会回 `no_engine`——这是系统能力缺失，代码兜底了不会崩。
+
+**无障碍控制 app**：设置 → 无障碍 → 打开 "CowAgent app control"，然后让 AI `start` 一个 app 试 `tap/type/scroll`；购物场景试到支付按钮会被拦下留给你按。
+
+**后台保活**：发起一个长任务后切走 app，通知栏应出现 "Newbeebot is working"，任务继续跑。
+
+## 四、已核对的事实（2026-12-30，对 2.7.5 APK 实测）
+
+- dex 里已有 `CowControlService`、`control/AppControl` → 无障碍控制在基线 ✅
+- bundle 里已有 `web_search` / `web_fetch` / `web_visit`、`/api/voice/asr`、`/api/voice/tts` → 浏览器工具和服务端语音在基线 ✅
+- dex 里**没有** `BackgroundWorkService`，bundle 里 `holdBackground` 只有 JS 调用没有原生实现 → v277 保活缺失，本包补上 ✅
+- dex/bundle 里都没有 `SpeechRecognizer` / `RecognizerIntent` → 端侧语音识别是新增 ✅

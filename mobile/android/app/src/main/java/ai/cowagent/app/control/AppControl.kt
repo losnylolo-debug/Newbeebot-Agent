@@ -255,6 +255,15 @@ object AppControl {
     }
   }
 
+  private fun isPaymentAction(label: String): Boolean = PAYMENT_ACTION.matches(label.trim())
+
+  // Match action labels only; do not block selecting a payment method or reading order details.
+  private val PAYMENT_ACTION = Regex(
+    "(?:确认支付|确认并支付|立即支付|去支付|提交支付|支付订单|确认付款|立即付款|去付款|" +
+      "付款|支付|pay(?:\\s+now)?|confirm\\s+payment|make\\s+a?\\s*payment)",
+    RegexOption.IGNORE_CASE,
+  )
+
   private fun tap(service: CowControlService, s: Session, node: AccessibilityNodeInfo): JSONObject {
     if (node.isPassword) throw ControlError("password_field")
     val bounds = Rect().also { node.getBoundsInScreen(it) }
@@ -262,7 +271,21 @@ object AppControl {
     val name = label(node)?.take(24) ?: viewId(node) ?: role(node)
     service.overlay.step(service.getString(R.string.control_step_tap, s.steps, name), bounds)
     var target: AccessibilityNodeInfo? = node
-    while (target != null && !target.isClickable) target = target.parent
+    // Inspect the tapped node and the clickable ancestor: WebViews often put the visible
+    // payment label on a child while the actual click action belongs to its parent.
+    val labels = mutableListOf<String>()
+    var candidate: AccessibilityNodeInfo? = node
+    while (candidate != null) {
+      label(candidate)?.let(labels::add)
+      if (candidate.isClickable) {
+        target = candidate
+        break
+      }
+      candidate = candidate.parent
+    }
+    if (labels.any(::isPaymentAction)) {
+      throw ControlError("payment_confirmation_required", "Payment controls are left for the user. Please review and pay manually.")
+    }
     val clicked = target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
     if (!clicked) gesture(service, bounds)
     return result(service, s)

@@ -9,6 +9,9 @@ export interface NativeFile {
 }
 
 interface CowNativeModule extends TurboModule {
+  /** Starts/stops Android foreground execution while app work is active. */
+  holdBackground?(): void;
+  releaseBackground?(): void;
   /** QR text, or null when the user backs out of the scanner. */
   scan(): Promise<string | null>;
   takePhoto(): Promise<NativeFile | null>;

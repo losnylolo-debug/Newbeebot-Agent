@@ -2,8 +2,8 @@ import {deviceModule} from './cowNative';
 
 /**
  * Work still under way when the app is left keeps it running a little longer: iOS gives
- * about half a minute and HarmonyOS a few minutes, Android lets it run on anyway. The
- * native hold is a single one, so it ends only once every holder here has let go.
+ * about half a minute and HarmonyOS a few minutes. Android starts a user-visible foreground
+ * service with a partial CPU wake lock. The native hold is shared and ends only when every holder releases it.
  */
 
 const native = deviceModule<{holdBackground?(): void; releaseBackground?(): void}>();

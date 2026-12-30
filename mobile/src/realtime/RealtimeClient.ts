@@ -104,7 +104,13 @@ export class RealtimeClient {
       }
     } else if (state === 'background') {
       if (this.held) {
+        // Android's foreground service keeps active task work eligible to run. Do not tear
+        // down the socket here; reconnect logic handles network drops and replayed envelopes.
         this.parked = true;
+        if (this.status !== 'open' && this.status !== 'connecting') {
+          this.attempts = 0;
+          this.open();
+        }
         return;
       }
       this.sleep();

@@ -51,7 +51,11 @@ class PhoneUi(PhoneTool):
         "which lists its elements by number: tap, type into or scroll them; submit presses enter in a text "
         "field, e.g. to search; back goes back; screen reads it again; call finish once done. The user sees "
         "every step and can take over at any time, which ends it; when your reply ends they are offered the "
-        "way back to the chat."
+        "way back to the chat. For shopping tasks, act only on the store/app the user named and the item, "
+        "variant, quantity and price limit they specified. You may navigate, select options and prepare the "
+        "order, but stop before any payment action and tell the user to review and pay manually. Never bypass "
+        "CAPTCHAs, queues, purchase limits, login/access controls or anti-automation protections; stop and "
+        "hand control back if one appears. Do not invent or change the user's purchase constraints."
     )
     params: dict = {
         "type": "object",
