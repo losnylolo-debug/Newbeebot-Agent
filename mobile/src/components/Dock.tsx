@@ -57,6 +57,8 @@ interface Props {
    * text and drops it in the composer to edit. Long-press opens the hold-to-talk pad instead.
    */
   onDictate?: () => void;
+  /** Whether this phone has an on-device speech engine; without one a tap opens the pad. */
+  dictateAvailable?: boolean;
   /** On-device dictation is listening right now. */
   dictating?: boolean;
   /** A voice message is still being turned into text. */
@@ -104,6 +106,7 @@ export const Dock = forwardRef<DockHandle, Props>(function DockInner(
     onQueue,
     onVoice,
     onDictate,
+    dictateAvailable,
     dictating,
     transcribing,
     attachments,
@@ -394,7 +397,7 @@ export const Dock = forwardRef<DockHandle, Props>(function DockInner(
                     accessibilityRole="button"
                     accessibilityLabel={tr('composer_to_voice')}
                     accessibilityHint={tr('voice_dictate_hint')}
-                    onPress={() => (onDictate ? onDictate() : toggleVoice())}
+                    onPress={() => (onDictate && dictateAvailable !== false ? onDictate() : toggleVoice())}
                     onLongPress={toggleVoice}
                     delayLongPress={350}
                     disabled={dictating}

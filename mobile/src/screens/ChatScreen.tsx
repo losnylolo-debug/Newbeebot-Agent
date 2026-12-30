@@ -59,7 +59,7 @@ import {tr, trf} from '../i18n';
 import {LOCAL_SERVER_ID} from '../kernel/localKernel';
 import {canTakePhoto, pickDocuments, pickPhotos, takePhoto} from '../media/picker';
 import type {Recording} from '../media/types';
-import {listenOnce} from '../media/voiceInput';
+import {listenOnce, speechAvailable} from '../media/voiceInput';
 import {linkAsPage} from '../navigation/menuViews';
 import {openWebPage} from '../navigation/openWeb';
 import type {RootStackParamList} from '../navigation/types';
@@ -1298,6 +1298,7 @@ export function ChatScreen({route, navigation}: Props) {
                 onQueue={queueText}
                 onVoice={sendVoice}
                 onDictate={dictate}
+                dictateAvailable={speechAvailable()}
                 dictating={dictating}
                 transcribing={transcribing}
                 attachments={attachments}
