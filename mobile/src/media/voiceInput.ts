@@ -25,6 +25,17 @@ export function speechAvailable(): boolean {
   return typeof native?.listenSpeech === 'function';
 }
 
+/**
+ * False once a pass has shown this phone has no speech engine that answers. Kept for the run,
+ * not saved: a tap that would only fail again goes straight to hold-to-talk instead.
+ */
+let engineUsable = true;
+
+/** Whether a dictation pass is still worth trying on the phone's own engine. */
+export function speechEngineUsable(): boolean {
+  return engineUsable;
+}
+
 const REASONS: Record<string, SpeechResult['error']> = {
   audio_error: 'failed',
   client_error: 'failed',
@@ -50,6 +61,7 @@ const REASONS: Record<string, SpeechResult['error']> = {
  */
 export async function listenOnce(options: {language?: string; preferOffline?: boolean} = {}): Promise<SpeechResult> {
   if (!speechAvailable()) {
+    engineUsable = false;
     return {text: '', error: 'no_engine', message: 'This device has no on-device speech recognition.'};
   }
   // The phone's recognizer reads the microphone from the app process, so ask for the
@@ -66,6 +78,16 @@ export async function listenOnce(options: {language?: string; preferOffline?: bo
     const done = (result: SpeechResult) => {
       if (settled) return;
       settled = true;
+      if (result.text) {
+        engineUsable = true;
+      } else if (
+        result.error === 'no_engine' ||
+        result.error === 'failed' ||
+        result.error === 'busy' ||
+        result.error === 'network'
+      ) {
+        engineUsable = false;
+      }
       release();
       resolve(result);
     };

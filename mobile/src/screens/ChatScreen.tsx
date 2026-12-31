@@ -59,7 +59,7 @@ import {tr, trf} from '../i18n';
 import {LOCAL_SERVER_ID} from '../kernel/localKernel';
 import {canTakePhoto, pickDocuments, pickPhotos, takePhoto} from '../media/picker';
 import type {Recording} from '../media/types';
-import {listenOnce} from '../media/voiceInput';
+import {listenOnce, speechEngineUsable} from '../media/voiceInput';
 import {linkAsPage} from '../navigation/menuViews';
 import {openWebPage} from '../navigation/openWeb';
 import type {RootStackParamList} from '../navigation/types';
@@ -787,6 +787,10 @@ export function ChatScreen({route, navigation}: Props) {
     if (dictatingRef.current) {
       return true;
     }
+    // This phone already showed it has no engine that answers: go straight to the pad.
+    if (!speechEngineUsable()) {
+      return false;
+    }
     dictatingRef.current = true;
     setDictating(true);
     try {
@@ -795,19 +799,19 @@ export function ChatScreen({route, navigation}: Props) {
         setDraft(prev => (prev.trim() ? `${prev.trimEnd()} ${res.text}` : res.text));
         return true;
       }
-      if (res.error === 'no_engine' || res.error === 'failed') {
-        // No usable engine here: hand the tap over to hold-to-talk, which uploads the
-        // recording to the server's ASR instead of asking the phone to listen.
-        return false;
-      }
       if (res.error === 'permission_denied') {
         showToast(tr('voice_need_mic'));
-      } else if (res.error === 'no_match' || res.error === 'timeout') {
-        showToast(tr('voice_not_heard'));
-      } else {
-        showToast(trf('voice_failed', {error: res.message ?? res.error ?? 'failed'}));
+        return true;
       }
-      return true;
+      if (res.error === 'no_match' || res.error === 'timeout') {
+        showToast(tr('voice_not_heard'));
+        return true;
+      }
+      // No engine, or one that refused to run (client_error/network/busy): hand the tap over to
+      // hold-to-talk, which uploads the recording to the server's ASR instead of asking the
+      // phone to listen. The short reason stays visible so a failing engine can be reported.
+      showToast(trf('voice_fallback', {error: res.error ?? 'failed'}));
+      return false;
     } finally {
       dictatingRef.current = false;
       setDictating(false);

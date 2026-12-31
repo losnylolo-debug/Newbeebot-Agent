@@ -37,6 +37,12 @@
     <!-- Before Android 14 Health Connect is an app, which this one has to be able to see. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Android 11+ hides other apps' services until this app asks for them. Without it the
+             phone's speech recognizer cannot be seen at all and SpeechRecognizer reports that
+             this phone has no engine, even when the system voice service is installed. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <!-- A folding screen resizes this window in place. Opt in explicitly, so that a vendor that
