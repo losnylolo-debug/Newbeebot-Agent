@@ -42,6 +42,13 @@ class SpeechCapture(
   @Volatile private var answered = false
   @Volatile private var recognizer: SpeechRecognizer? = null
 
+  /**
+   * The engine to hand the pass to when the phone's own recognizer is missing or fails: on the
+   * phones this app is made for that is usually the case, and [OfflineSpeech] then listens
+   * itself, offline, without the promise ever being answered here.
+   */
+  var fallback: (() -> Unit)? = null
+
   /** One listening pass; the answer arrives within LISTEN_TIMEOUT_MS. */
   fun listen(language: String, preferOffline: Boolean) {
     if (!SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -89,6 +96,10 @@ class SpeechCapture(
   }
 
   private fun success(heard: String) {
+    if (heard.isBlank()) {
+      fail("no_match", "Nothing was understood; speak a little closer.")
+      return
+    }
     finish()
     if (!answered) {
       answered = true
@@ -99,6 +110,17 @@ class SpeechCapture(
   }
 
   private fun fail(code: String, message: String) {
+    val next = fallback
+    // A phone without a recognizer, one whose engine errors, or one that came back empty is
+    // handed to the offline engine instead of being left with nothing. A missing microphone
+    // permission is the one failure the fallback could not fix either.
+    if (next != null && code != "permission_denied" && !answered) {
+      fallback = null
+      answered = true
+      finish()
+      next()
+      return
+    }
     finish()
     if (!answered) {
       answered = true
@@ -185,8 +207,8 @@ class SpeechCapture(
       val context = app ?: return JSONObject().put("error", "failed")
         .put("message", "The app is not ready to listen yet; try once more.").toString()
       if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-        return JSONObject().put("error", "no_speech_engine")
-          .put("message", "This phone has no speech recognition engine installed.").toString()
+        // No system engine: the offline model in the APK listens instead.
+        return OfflineSpeech.listenBlocking(context, timeoutMs)
       }
       if (!micGranted(context)) {
         return JSONObject().put("error", "permission_denied")
@@ -226,10 +248,17 @@ class SpeechCapture(
           .put("message", "Nothing was heard in time; try listening again.").toString()
       }
       val code = error[0]
+      val text = heard.orEmpty().trim()
       return if (code != null) {
-        JSONObject().put("error", errorCode(code)).put("message", errorMessage(code)).toString()
+        if (code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+          JSONObject().put("error", errorCode(code)).put("message", errorMessage(code)).toString()
+        } else {
+          OfflineSpeech.listenBlocking(context, timeoutMs)
+        }
+      } else if (text.isEmpty()) {
+        OfflineSpeech.listenBlocking(context, timeoutMs)
       } else {
-        JSONObject().put("text", heard.orEmpty()).toString()
+        JSONObject().put("text", text).toString()
       }
     }
   }

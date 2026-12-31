@@ -31,8 +31,12 @@ export function speechAvailable(): boolean {
  * with no engine is not asked again after a restart: a tap on the mic goes straight to
  * hold-to-talk (server recognition) instead of failing once more first. The verdict is kept
  * for a week only, so installing a speech engine later brings the on-device path back.
+ *
+ * The key changed with 2.7.13: the app now carries its own offline engine (OfflineSpeech), so
+ * a verdict remembered against the old build — which only had the system recognizer — must not
+ * keep the microphone off it for a week.
  */
-const ENGINE_KEY = 'speech.engine_broken_at';
+const ENGINE_KEY = 'speech.engine_broken_at.v2';
 const ENGINE_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 let engineUsable = true;
@@ -116,8 +120,10 @@ export async function listenOnce(options: {language?: string; preferOffline?: bo
       release();
       resolve(result);
     };
-    // The native pass answers itself within its own timeout; this only guards a lost reply.
-    const guard = setTimeout(() => done({text: '', error: 'failed', message: 'Listening did not answer in time.'}), 20_000);
+    // The native pass answers itself within its own timeout; this only guards a lost reply. The
+    // first pass on a fresh install also copies the offline model out of the APK, hence the
+    // generous window: the native side waits for that model before it opens the microphone.
+    const guard = setTimeout(() => done({text: '', error: 'failed', message: 'Listening did not answer in time.'}), 60_000);
     native!
       .listenSpeech!(options.language ?? 'zh-CN', options.preferOffline ?? false)
       .then(result => {

@@ -191,6 +191,14 @@ dependencies {
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // The health tool. Later versions need compileSdk 37 and AGP 9.1.
     implementation("androidx.health.connect:connect-client:1.1.0")
+    // Offline speech to text with no recognizer from the phone (see OfflineSpeech): Vosk over
+    // JNA. JNA's Android archive carries libjnidispatch for the ABI, vosk-android libvosk.
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation("com.alphacephei:vosk-android:0.3.75@aar") {
+        // The archive above is the Android build of the same JNA; the plain jar it would pull
+        // in as well has the same classes and would clash.
+        exclude group: "net.java.dev.jna"
+    }
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

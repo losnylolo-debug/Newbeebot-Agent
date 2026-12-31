@@ -1,0 +1,2 @@
+# The Vosk model is data, not source: keep its bytes exactly as shipped. 
+* -text 

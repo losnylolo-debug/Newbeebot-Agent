@@ -65,6 +65,9 @@ class CowDeviceModule(context: ReactApplicationContext) : ReactContextBaseJavaMo
   init {
     // Static callers such as the kernel's voice_listen tool need no context of their own.
     SpeechCapture.setContext(context)
+    // Unpack and load the offline speech model in the background so the first tap on the mic
+    // answers at once instead of waiting for 65 MB to be copied out of the APK.
+    OfflineSpeech.warmUp(context.applicationContext)
   }
 
   /** Starts a user-visible foreground service while an explicitly started task is active. */
@@ -81,13 +84,18 @@ class CowDeviceModule(context: ReactApplicationContext) : ReactContextBaseJavaMo
 
   /**
    * On-device speech to text: listens once and resolves with what was heard, so a spoken
-   * message becomes composer text without a server round trip. Recognized by the phone's own
-   * speech engine; rejects with no_speech_engine when the phone has none, permission_denied
-   * when RECORD_AUDIO was not granted and timeout when nothing was said in time.
+   * message becomes composer text without a server round trip. The phone's own speech engine
+   * answers when it has one; when it has none, or it fails, the offline Vosk model shipped in
+   * the APK (see [OfflineSpeech]) listens instead, so a tap on the mic works either way.
+   * Rejects with permission_denied when RECORD_AUDIO was not granted, no_match when nothing was
+   * understood and timeout when nothing was said in time.
    */
   @ReactMethod
   fun listenSpeech(language: String, silent: Boolean, promise: Promise) {
-    SpeechCapture(reactApplicationContext, promise).listen(language, silent)
+    val context = reactApplicationContext
+    val capture = SpeechCapture(context, promise)
+    capture.fallback = { OfflineSpeech.listen(context, promise) }
+    capture.listen(language, silent)
   }
 
   override fun getConstants(): Map<String, Any> {
