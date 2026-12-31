@@ -1,19 +1,127 @@
-Copyright (c) 2022 zhayujie
+Newbeebot 软件许可协议（第 1.0 版）
+      Newbeebot License v1.0
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+个人使用：免费、开源
+    商业使用：必须事先取得书面授权并支付授权费用
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Copyright (c) 2026 Lu Xin（卢鑫）—— Newbeebot 发行版、本仓库新增与修改的全部内容
+Upstream CowAgent: Copyright (c) 2022 zhayujie，MIT 许可原文见 LICENSE-UPSTREAM-MIT.txt
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+生效日期：2026-12-31
+商业授权联系：losnylolo@gmail.com（邮件请写明公司/主体名称与用途）
+
+──────────────────────────────────────────────────────────────
+第一条  定义
+
+1.1「本协议」指本 Newbeebot 软件许可协议第 1.0 版。
+1.2「本软件」指 Newbeebot 发行版的全部内容：源代码、安装包（Windows / macOS / 安卓 /
+    鸿蒙等）、桌面端与移动端应用、内置技能与配置、界面与提示词、文档、素材及品牌名称。
+1.3「个人使用」指自然人为其本人学习、研究、自用、个人兴趣或非营利目的使用本软件。
+1.4「商业使用」指第 3 条列举的一切以营利或经营活动为目的的使用。
+1.5「授权方」指本软件的著作权人 Lu Xin（卢鑫）。
+
+──────────────────────────────────────────────────────────────
+第二条  免费的个人使用许可
+
+在遵守本协议的前提下，授权方免费授予你一项全球范围、非独占、不可转让的个人使用许可：
+
+(a) 可自由安装、运行本软件，用于个人学习、研究、自用、个人创作与非营利项目；
+(b) 可查看、复制、修改源代码，用于个人学习、研究或非商业的二次开发；
+(c) 可在非商业的衍生作品中整合本软件的部分代码，但必须：
+    1) 保留本协议与全部版权、许可声明（含 LICENSE 与 LICENSE-UPSTREAM-MIT.txt）；
+    2) 不得删除、遮蔽或替换 Newbeebot 的名称、标识与作者署名，不得将本软件整体
+       改名为其他名称后对外发布；
+    3) 衍生作品继续适用本协议（不得改为允许商业使用的其他协议）。
+
+本协议第 3 条以外的使用，均无需支付任何费用。
+
+──────────────────────────────────────────────────────────────
+第三条  商业使用必须付费授权
+
+未经授权方事先书面授权并支付授权费用，不得将本软件用于任何商业使用，包括但不限于：
+
+(a) 在企业、公司、机构、政府部门、社会团体等组织内部用于其业务经营或日常办公
+    （包括但不限于员工使用本软件完成本职工作、客户服务、内部生产与研发）；
+(b) 将本软件或其部分集成进商业产品、商业服务、商业软件、硬件设备中销售、出租、
+    许可或预装；
+(c) 以本软件为基础对外提供收费服务、付费咨询、付费培训、付费二次开发与交付；
+(d) 将本软件部署为网络服务 / SaaS / 多租户 / API 服务提供给第三方使用（无论该
+    服务本身是否收费）；
+(e) 通过本软件直接或间接获取收入，包括广告变现、内容付费、带货、付费社群、
+    付费课程等；
+(f) 将本软件打包、重新分发、再许可、出售、转让给任何第三方用于上述用途。
+
+上述任何一项，均须依第 4 条取得商业授权后方可实施。
+
+──────────────────────────────────────────────────────────────
+第四条  如何取得商业授权
+
+4.1 商业授权按需定制（按使用主体、部署数量、使用方式与期限确定），须签署书面
+    商业授权协议并一次性或按约定支付授权费用。
+4.2 请通过 losnylolo@gmail.com 提出申请，说明：使用主体名称、使用场景、部署端与
+    设备/用户数量、是否需要二次开发或对外提供服务、所需期限。
+4.3 取得书面授权并完成付费前，不视为获得商业使用的许可；任何口头沟通不构成授权。
+
+──────────────────────────────────────────────────────────────
+第五条  与其他许可的关系
+
+5.1 源自上游 zhayujie/CowAgent 的部分，其 MIT 许可（LICENSE-UPSTREAM-MIT.txt）对
+    该部分继续有效，其条件必须被保留；本协议不限制上游 MIT 许可已授予该部分代码的
+    权利。
+5.2 本协议适用于 Newbeebot 的新增与修改部分、以及 Newbeebot 发行版整体的分发与
+    使用。若你仅使用上游 MIT 部分，按 MIT 许可即可；一旦使用本发行版，即须同时
+    遵守本协议。
+5.3 第三方依赖（如 Electron、React Native 等）按其自身许可提供，不因本协议改变。
+
+──────────────────────────────────────────────────────────────
+第六条  免责声明与责任限制
+
+本软件按「现状」提供，不含任何明示或默示担保，包括但不限于适销性、特定用途适用性
+与不侵权担保。授权方不对因使用本软件产生的任何直接、间接、偶然或后果性损失（含
+模型或 API 费用、数据丢失、业务中断）承担责任。本软件调用第三方模型服务所产生的
+费用与风险由使用者自行承担。
+
+──────────────────────────────────────────────────────────────
+第七条  终止
+
+7.1 你若违反本协议（含未取得商业授权即进行商业使用），你依本协议取得的许可自动
+    终止，须立即停止使用并删除全部副本。
+7.2 授权方有权就已发生的未经授权商业使用要求补缴授权费用并追究法律责任。
+7.3 本协议的终止不影响授权方就已发生的违约行为追责。
+
+──────────────────────────────────────────────────────────────
+第八条  其他
+
+8.1 本协议适用中华人民共和国法律，因本协议产生的争议提交授权方所在地有管辖权的
+    法院解决。
+8.2 授权方对本协议保留解释及变更的权利；已发布的版本按发布时的协议执行。
+8.3 本协议中任何条款被认定无效，不影响其余条款的效力。
+
+──────────────────────────────────────────────────────────────
+
+## English summary (for clarity; the Chinese text above prevails unless a
+## separate English commercial license is signed)
+
+This software is licensed free of charge **only for personal, non-commercial
+use** (learning, research, personal projects, non-profit work). Source code is
+public: you may read, copy, modify and build upon it for those purposes, keep
+all copyright/license notices, do not rebrand, and keep derivative works under
+this same license.
+
+**Any commercial use — including use inside a company or other organization for
+its business, integrating the software into paid products or services, offering
+paid services, training, consulting, hosting as a service (SaaS), reselling,
+redistribution, or earning money through ads, paid content or subscriptions —
+requires a prior written commercial license and payment of a license fee.**
+
+To obtain a commercial license, contact losnylolo@gmail.com with the entity
+name, intended use, deployment/seat count and term.
+
+Upstream CowAgent (Copyright (c) 2022 zhayujie) remains under the MIT License
+(see LICENSE-UPSTREAM-MIT.txt); the MIT terms for that portion are not
+restricted by this License.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT
+SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.

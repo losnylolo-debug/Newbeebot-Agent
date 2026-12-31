@@ -86,6 +86,7 @@ config.extraResources = [
     filter: process.platform === 'darwin' ? ['rg', 'node', 'opencode'] : ['rg.exe', 'node.exe', 'opencode.exe'],
   },
   { from: '../LICENSE', to: 'LICENSE' },
+  { from: '../LICENSE-UPSTREAM-MIT.txt', to: 'LICENSE-UPSTREAM-MIT.txt' },
 ]
 
 if (process.platform === 'darwin') {

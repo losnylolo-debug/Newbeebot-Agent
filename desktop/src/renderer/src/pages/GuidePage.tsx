@@ -112,8 +112,8 @@ const PAINS = [
 
 const FAQS = [
   {
-    q: '这个软件是免费开源的吗？',
-    a: '是。Newbeebot 基于 MIT 开源的 CowAgent 定制，源码在 GitHub 公开，保留原版权与许可声明。应用本身免费，模型用量由 Inferway 按实际 token 计费；新装内置体验额度。',
+    q: '这个软件是免费开源的吗？可以商用吗？',
+    a: '个人使用免费开源：个人学习、研究、自用、个人创作和非营利项目都可以免费使用和查看源码，源码在 GitHub 公开（上游 CowAgent 为 MIT 许可，原版权与许可声明已保留）。但不能商用：公司/机构内部用于业务或日常办公、集成进商业产品、对外提供收费服务、部署成 SaaS 给别人用、靠它带货或广告变现、打包转卖等，都属于商业使用，必须事先取得书面商业授权并支付授权费用（联系 losnylolo@gmail.com）。模型用量另由 Inferway 按实际 token 计费，新装内置体验额度。',
   },
   {
     q: '体验 Key 用完了怎么办？',
@@ -156,7 +156,7 @@ const GuidePage: React.FC = () => {
                   🎄 圣诞新年版
                 </span>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/10 text-white/85 border border-white/15">
-                  MIT 开源
+                  个人免费 · 商用付费
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">欢迎使用 Newbeebot</h1>
@@ -215,7 +215,7 @@ const GuidePage: React.FC = () => {
                 GitHub Releases
               </div>
               <div className="mt-1 text-xs text-accent break-all">github.com/losnylolo-debug/Newbeebot/releases</div>
-              <div className="mt-1 text-[11px] text-content-tertiary">含 Win exe / Mac 双 dmg / 安卓 apk，源码 MIT 开源</div>
+              <div className="mt-1 text-[11px] text-content-tertiary">含 Win exe / Mac 双 dmg / 安卓 apk，源码开源（个人免费 · 商用付费）</div>
             </button>
           </div>
         </section>
@@ -408,7 +408,7 @@ const GuidePage: React.FC = () => {
         </section>
 
         <div className="flex items-center justify-center gap-2 text-[11px] text-content-tertiary pb-4">
-          <ShieldCheck size={13} /> 基于 CowAgent（MIT）定制，保留原版权与许可声明 · 圣诞新年版
+          <ShieldCheck size={13} /> 基于 CowAgent（MIT）定制 · 个人免费 · 商用需付费授权 · 圣诞新年版
         </div>
       </div>
 

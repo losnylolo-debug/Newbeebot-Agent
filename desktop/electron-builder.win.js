@@ -131,8 +131,9 @@ config.win = { ...config.win, signtoolOptions: { sign: customSign, signingHashAl
 config.extraResources = [
   ...(config.extraResources || []),
   { from: 'resources/bin', to: 'bin', filter: ['rg.exe', 'node.exe', 'opencode.exe', 'cloudflared.exe'] },
-  // Keep the upstream MIT license text inside the installed app.
+  // Keep the Newbeebot license and the upstream MIT text inside the installed app.
   { from: '../LICENSE', to: 'LICENSE' },
+  { from: '../LICENSE-UPSTREAM-MIT.txt', to: 'LICENSE-UPSTREAM-MIT.txt' },
 ]
 
 module.exports = config

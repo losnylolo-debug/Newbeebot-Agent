@@ -1,10 +1,10 @@
 {
   "name": "newbeebot-desktop",
-  "version": "2.7.11",
+  "version": "2.7.12",
   "description": "Newbeebot Desktop Client - AI Agent on your desktop",
   "main": "dist/main/index.js",
   "author": "Newbeebot",
-  "license": "MIT",
+  "license": "SEE LICENSE IN ../LICENSE",
   "scripts": {
     "dev": "npm run build && electron .",
     "dev:hot": "concurrently \"npm run dev:renderer\" \"sleep 2 && npm run dev:main\"",
