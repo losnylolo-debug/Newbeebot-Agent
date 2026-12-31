@@ -59,7 +59,7 @@ import {tr, trf} from '../i18n';
 import {LOCAL_SERVER_ID} from '../kernel/localKernel';
 import {canTakePhoto, pickDocuments, pickPhotos, takePhoto} from '../media/picker';
 import type {Recording} from '../media/types';
-import {listenOnce, speechAvailable} from '../media/voiceInput';
+import {listenOnce} from '../media/voiceInput';
 import {linkAsPage} from '../navigation/menuViews';
 import {openWebPage} from '../navigation/openWeb';
 import type {RootStackParamList} from '../navigation/types';
@@ -779,12 +779,13 @@ export function ChatScreen({route, navigation}: Props) {
 
   /**
    * One dictation pass on the phone's own speech engine: the text lands in the composer
-   * for the user to read and edit before sending. Falls back to nothing on failure — the
-   * reason is shown, and the hold-to-talk pad stays on the mic's long press.
+   * for the user to read and edit before sending. Answers false when this phone cannot
+   * dictate at all (no engine installed, or an engine that would not start) so the dock
+   * opens the hold-to-talk pad instead of stopping at a message.
    */
-  const dictate = useCallback(async () => {
+  const dictate = useCallback(async (): Promise<boolean> => {
     if (dictatingRef.current) {
-      return;
+      return true;
     }
     dictatingRef.current = true;
     setDictating(true);
@@ -792,17 +793,21 @@ export function ChatScreen({route, navigation}: Props) {
       const res = await listenOnce({language: 'zh-CN'});
       if (res.text) {
         setDraft(prev => (prev.trim() ? `${prev.trimEnd()} ${res.text}` : res.text));
-        return;
+        return true;
       }
-      if (res.error === 'no_engine') {
-        showToast(tr('voice_no_engine'));
-      } else if (res.error === 'permission_denied') {
+      if (res.error === 'no_engine' || res.error === 'failed') {
+        // No usable engine here: hand the tap over to hold-to-talk, which uploads the
+        // recording to the server's ASR instead of asking the phone to listen.
+        return false;
+      }
+      if (res.error === 'permission_denied') {
         showToast(tr('voice_need_mic'));
       } else if (res.error === 'no_match' || res.error === 'timeout') {
         showToast(tr('voice_not_heard'));
       } else {
         showToast(trf('voice_failed', {error: res.message ?? res.error ?? 'failed'}));
       }
+      return true;
     } finally {
       dictatingRef.current = false;
       setDictating(false);
@@ -1298,7 +1303,6 @@ export function ChatScreen({route, navigation}: Props) {
                 onQueue={queueText}
                 onVoice={sendVoice}
                 onDictate={dictate}
-                dictateAvailable={speechAvailable()}
                 dictating={dictating}
                 transcribing={transcribing}
                 attachments={attachments}
