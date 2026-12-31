@@ -3,7 +3,6 @@ import {
   faBook,
   faLocationDot,
   faMagnifyingGlassChart,
-  faMicrochip,
   faPuzzlePiece,
   faTerminal,
 } from '@fortawesome/free-solid-svg-icons';
@@ -20,6 +19,7 @@ import {radius} from '../theme/palette';
 import {makeStyles, useTheme} from '../theme/theme';
 import {greeting} from '../utils/format';
 import {AgentAvatar} from './AgentAvatar';
+import {ApiKeyQuickForm} from './ApiKeyQuickForm';
 import {HorizontalScroll} from './HorizontalScroll';
 import {Icon} from './Icon';
 
@@ -53,14 +53,23 @@ export function Intro({
   agent,
   isDefault,
   onPick,
-  onSetupModel,
+  modelMissing,
+  onOpenModels,
+  onOpenGuide,
+  onSaved,
 }: {
   agent?: AgentProfile;
   isDefault: boolean;
   /** Puts the text in the composer for the user to send or edit. */
   onPick: (text: string) => void;
-  /** Set while chat has no usable model; shows the model setup card, this opening the first-run guide. */
-  onSetupModel?: () => void;
+  /** Set while chat has no usable model: the home asks for an API key instead of offering the starter cards. */
+  modelMissing?: boolean;
+  /** Opens the model page, for another model or more keys. */
+  onOpenModels?: () => void;
+  /** Opens the first-run guide: the way out when the server names no chat vendor. */
+  onOpenGuide?: () => void;
+  /** Called once a key was saved here, so the chat can read the model again. */
+  onSaved?: () => void;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -106,11 +115,16 @@ export function Intro({
         <Text style={styles.title}>{trf('chat_intro_title', {greeting: greeting()})}</Text>
         <Text style={styles.lead}>{custom || tr('chat_intro_lead')}</Text>
 
-        {onSetupModel && <ModelSetup onSetup={onSetupModel} />}
+        {/* No usable model yet: paste a key right here, as on the desktop client. */}
+        {modelMissing && (
+          <View style={styles.setup}>
+            <ApiKeyQuickForm onSaved={onSaved} onOpenModels={onOpenModels} onOpenGuide={onOpenGuide} />
+          </View>
+        )}
       </ScrollView>
 
       {/* Nothing can be sent before a model is set up. */}
-      {!onSetupModel && (
+      {!modelMissing && (
         <View>
           {grid ? (
             <View style={[styles.cards, styles.grid]}>{cards}</View>
@@ -124,31 +138,6 @@ export function Intro({
           )}
         </View>
       )}
-    </View>
-  );
-}
-
-/** No model yet: the card opens the first-run guide again. */
-function ModelSetup({onSetup}: {onSetup: () => void}) {
-  const t = useTheme();
-  const styles = useStyles();
-  return (
-    <View style={styles.setup}>
-      <View style={styles.setupHead}>
-        <View style={styles.setupIcon}>
-          <Icon icon={faMicrochip} size={15} color={t.onAccent} />
-        </View>
-        <View style={styles.setupText}>
-          <Text style={styles.setupTitle}>{tr('connect_setup_model_title')}</Text>
-          <Text style={styles.setupDesc}>{tr('connect_setup_model_desc')}</Text>
-        </View>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onSetup}
-        style={({pressed}) => [styles.primary, pressed && styles.pressed]}>
-        <Text style={styles.primaryText}>{tr('connect_setup_action')}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -168,38 +157,14 @@ const useStyles = makeStyles(t => ({
   },
   lead: {fontSize: 14, lineHeight: 22, color: t.t3, textAlign: 'center', marginTop: 8, maxWidth: 300},
   setup: {
-    gap: 12,
     alignSelf: 'stretch',
-    marginTop: 28,
-    padding: 14,
+    marginTop: 24,
+    padding: 16,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: t.line1,
     backgroundColor: t.bg1,
   },
-  setupHead: {flexDirection: 'row', alignItems: 'center', gap: 12},
-  pressed: {opacity: 0.6},
-  primary: {
-    height: 44,
-    flexDirection: 'row',
-    gap: 8,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.green,
-  },
-  primaryText: {fontSize: 15, fontWeight: '600', color: t.onAccent},
-  setupIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.green,
-  },
-  setupText: {flex: 1},
-  setupTitle: {fontSize: 15, fontWeight: '600', color: t.t1},
-  setupDesc: {fontSize: 12, lineHeight: 18, color: t.t2, marginTop: 3},
   cardsScroll: {flexGrow: 0},
   cards: {gap: CARD_GAP, paddingHorizontal: CARDS_PAD, paddingTop: 4, paddingBottom: 6},
   grid: {flexDirection: 'row', flexWrap: 'wrap'},

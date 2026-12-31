@@ -27,6 +27,7 @@ import {
   faCode,
   faFilm,
   faGauge,
+  faGift,
   faGlobe,
   faKey,
   faLayerGroup,
@@ -131,7 +132,9 @@ export type MenuEntry =
   /** A pinned artifact; `file` is null once it has been deleted from the server. */
   | {key: string; label: string; icon: IconDefinition; kind: 'file'; file: ChatFile | null}
   /** `external` links leave the app, as `open: 'tab'` leaves the web console. */
-  | {key: string; label: string; icon: IconDefinition; kind: 'link'; url: string; external: boolean};
+  | {key: string; label: string; icon: IconDefinition; kind: 'link'; url: string; external: boolean}
+  /** The desktop rail's 「填入 API Key」: opens the key form over the chat. */
+  | {key: string; label: string; icon: IconDefinition; kind: 'apikey'};
 
 export interface MenuSection {
   id: string;
@@ -222,15 +225,18 @@ export const pinnedGroupLabel = () => menuGroupLabel({id: PINNED_GROUP, title: '
 export const isPinnedMenuItem = (item: MenuItem) => item.type === 'builtin' && item.view === PINNED_VIEW;
 
 /**
- * The always-first Services section: the four entry points a new user needs
- * (guide, free key, top-up, custom model API) plus backup, kept at the top of
- * the sidebar so they are on screen the moment the menu opens.
+ * The always-first Services section: the entry points a new user needs (own
+ * API key, guide, free key, top-up, custom model API) plus backup, kept at the
+ * top of the sidebar so they are on screen the moment the menu opens. The API
+ * key form leads, as on the desktop rail, since a fresh install has no key of
+ * its own yet.
  */
 function servicesSection(): MenuSection {
   return {
     id: 'services',
     label: tr('settings_group_service'),
     entries: [
+      {key: 'service-apikey', label: tr('settings_service_apikey'), icon: faKey, kind: 'apikey'},
       {
         key: 'service-guide',
         label: tr('settings_service_guide'),
@@ -239,7 +245,7 @@ function servicesSection(): MenuSection {
         url: mobileGuideUrl(getLang() === 'zh'),
         external: false,
       },
-      {key: 'service-signup', label: tr('settings_service_signup'), icon: faKey, kind: 'link', url: INFERWAY_SIGNUP_URL, external: false},
+      {key: 'service-signup', label: tr('settings_service_signup'), icon: faGift, kind: 'link', url: INFERWAY_SIGNUP_URL, external: false},
       {key: 'service-topup', label: tr('settings_service_topup'), icon: faWallet, kind: 'link', url: INFERWAY_TOPUP_URL, external: false},
       {key: 'service-custom-api', label: tr('settings_service_custom_api'), icon: faPlug, kind: 'route', view: 'config', route: 'Models'},
       {key: 'service-backup', label: tr('menu_backup'), icon: faCloudArrowUp, kind: 'route', view: 'config', route: 'Backup'},

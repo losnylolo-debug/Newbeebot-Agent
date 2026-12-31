@@ -1,7 +1,7 @@
 import {PermissionsAndroid, Platform} from 'react-native';
 import {deviceModule} from './cowNative';
 import {holdBackground} from './backgroundHold';
-import {readJSON, writeJSON} from '../storage/kv';
+import {removeKey} from '../storage/kv';
 
 /** What one listening pass heard, or the reason it heard nothing. */
 export interface SpeechResult {
@@ -27,42 +27,31 @@ export function speechAvailable(): boolean {
 }
 
 /**
- * False once a pass has shown this phone has no speech engine that answers. Saved, so a phone
- * with no engine is not asked again after a restart: a tap on the mic goes straight to
- * hold-to-talk (server recognition) instead of failing once more first. The verdict is kept
- * for a week only, so installing a speech engine later brings the on-device path back.
- *
- * The key changed with 2.7.13: the app now carries its own offline engine (OfflineSpeech), so
- * a verdict remembered against the old build — which only had the system recognizer — must not
- * keep the microphone off it for a week.
+ * The key an older build used to remember, for a week, that a pass had failed. 2.7.13 shipped
+ * the sherpa-onnx code without the model files, so the very first tap recorded that verdict and
+ * 2.7.14 — the build that brought the model — never tried the phone's own engine again: a tap
+ * went straight to hold-to-talk. A failed pass is not evidence that the engine is gone, and this
+ * build always carries one, so the old verdict is dropped and a tap always tries the engine.
  */
-const ENGINE_KEY = 'speech.engine_broken_at.v2';
-const ENGINE_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
+const LEGACY_ENGINE_KEY = 'speech.engine_broken_at.v2';
 
+/** False only when this build has no on-device engine at all (no native module). */
 let engineUsable = true;
 let engineLoaded = false;
 
-/** Reads the remembered verdict once, before the first dictation of the run. */
+/** Drops the verdict an older build left behind, once, before the first dictation of the run. */
 export async function loadSpeechEngine(): Promise<void> {
   if (engineLoaded) {
     return;
   }
   engineLoaded = true;
-  const brokenAt = await readJSON<number>(ENGINE_KEY, 0);
-  if (brokenAt) {
-    engineUsable = Date.now() - brokenAt > ENGINE_RETRY_MS;
-  }
+  engineUsable = speechAvailable();
+  await removeKey(LEGACY_ENGINE_KEY).catch(() => undefined);
 }
 
-/** Whether a dictation pass is still worth trying on the phone's own engine. */
+/** Whether a dictation pass is worth trying on the phone's own engine. */
 export function speechEngineUsable(): boolean {
   return engineUsable;
-}
-
-/** Remembers that this phone's own engine does not answer, so the next tap skips it. */
-function rememberEngineBroken(): void {
-  engineUsable = false;
-  writeJSON(ENGINE_KEY, Date.now()).catch(() => undefined);
 }
 
 const REASONS: Record<string, SpeechResult['error']> = {
@@ -90,7 +79,7 @@ const REASONS: Record<string, SpeechResult['error']> = {
  */
 export async function listenOnce(options: {language?: string; preferOffline?: boolean} = {}): Promise<SpeechResult> {
   if (!speechAvailable()) {
-    rememberEngineBroken();
+    engineUsable = false;
     return {text: '', error: 'no_engine', message: 'This device has no on-device speech recognition.'};
   }
   // The phone's recognizer reads the microphone from the app process, so ask for the
@@ -107,16 +96,9 @@ export async function listenOnce(options: {language?: string; preferOffline?: bo
     const done = (result: SpeechResult) => {
       if (settled) return;
       settled = true;
-      if (result.text) {
-        engineUsable = true;
-      } else if (
-        result.error === 'no_engine' ||
-        result.error === 'failed' ||
-        result.error === 'busy' ||
-        result.error === 'network'
-      ) {
-        rememberEngineBroken();
-      }
+      // A pass that heard nothing — or that the engine refused — is not a reason to stop trying
+      // the engine on the next tap: one busy moment, one silent sentence or a missing model in an
+      // older build all looked the same from here, and the tap that followed was lost for a week.
       release();
       resolve(result);
     };

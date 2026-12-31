@@ -170,6 +170,14 @@ android {
             }
         }
     }
+    packaging {
+        // ndk.abiFilters keeps the RN libraries to one ABI, but a dependency's own jniLibs
+        // ignore it: sherpa-onnx and the Python runtime shipped an x86_64 copy as well, which
+        // is only ever used by an emulator and cost ~69 MB of the APK every phone downloads.
+        jniLibs {
+            excludes += ["**/x86_64/**", "**/x86/**", "**/armeabi-v7a/**"]
+        }
+    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug

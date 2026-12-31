@@ -25,6 +25,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {getModels, newSessionId, optimizePrompt, searchWorkspace, serverUrl, steerSession, transcribeVoice} from '../api/cowApi';
 import {AgentAvatar} from '../components/AgentAvatar';
 import {AgentSheet} from '../components/AgentSheet';
+import {ApiKeySheet} from '../components/ApiKeyQuickForm';
 import {
   AttachSheet,
   ModelSheet,
@@ -173,6 +174,7 @@ export function ChatScreen({route, navigation}: Props) {
   const [drawerView, setDrawerView] = useState<DrawerView>('menu');
   const [drawerNested, setDrawerNested] = useState(false);
   const [agentSheetOpen, setAgentSheetOpen] = useState(false);
+  const [apiKeyOpen, setApiKeyOpen] = useState(false);
   const [serverSheetOpen, setServerSheetOpen] = useState(false);
   const [teamSheetOpen, setTeamSheetOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -216,6 +218,15 @@ export function ChatScreen({route, navigation}: Props) {
       setGuideOpen(true);
     }
   }, [modelMissing, serverId]);
+  // Read again after a key was saved here, so the home drops the setup card at once.
+  const checkModel = useCallback(
+    () =>
+      getModels().then(
+        state => setModelMissing(!chatModelReady(state)),
+        () => undefined,
+      ),
+    [],
+  );
   const closeGuide = () => {
     setGuideOpen(false);
     useAgentStore.getState().load().catch(() => undefined);
@@ -223,10 +234,7 @@ export function ChatScreen({route, navigation}: Props) {
       .getState()
       .load(sessionId, useAgentStore.getState().currentId)
       .catch(() => undefined);
-    getModels().then(
-      state => setModelMissing(!chatModelReady(state)),
-      () => undefined,
-    );
+    void checkModel();
   };
   useFocusEffect(
     useCallback(() => {
@@ -483,6 +491,7 @@ export function ChatScreen({route, navigation}: Props) {
         sessionActions: setActingSession,
         openFile: openMenuFile,
         openLink,
+        openApiKey: () => setApiKeyOpen(true),
         switchServer: () => setServerSheetOpen(true),
       },
     });
@@ -806,14 +815,16 @@ export function ChatScreen({route, navigation}: Props) {
         return true;
       }
       if (res.error === 'no_match' || res.error === 'timeout') {
-        showToast(tr('voice_not_heard'));
+        // The engine's own words say why it heard nothing (an empty clip, a quiet microphone),
+        // and the toast is the only place a phone's report ever reaches a person.
+        showToast(res.message ? trf('voice_failed', {error: res.message}) : tr('voice_not_heard'));
         return true;
       }
       // No engine, or one that refused to run (client_error/network/busy): hand the tap over to
       // hold-to-talk, which uploads the recording to the server's ASR instead of asking the
-      // phone to listen. Said once, and only as a hint: the verdict is remembered, so the next
-      // tap opens the pad without another message.
-      showToast(tr('voice_fallback'));
+      // phone to listen. The engine's own reason goes into the toast, so a tap that keeps
+      // landing here still says what stopped it.
+      showToast(res.message ? trf('voice_failed', {error: res.message}) : tr('voice_fallback'));
       return false;
     } finally {
       dictatingRef.current = false;
@@ -1227,7 +1238,10 @@ export function ChatScreen({route, navigation}: Props) {
                     agent={agent}
                     isDefault={!agent || agent.id === defaultAgentId}
                     onPick={pickExample}
-                    onSetupModel={modelMissing ? () => setGuideOpen(true) : undefined}
+                    modelMissing={!!modelMissing}
+                    onOpenModels={() => navigation.navigate('Models')}
+                    onOpenGuide={() => setGuideOpen(true)}
+                    onSaved={() => void checkModel()}
                   />
                 </View>
               )
@@ -1356,6 +1370,10 @@ export function ChatScreen({route, navigation}: Props) {
               onNavigate={goTo}
               onOpenFile={openMenuFile}
               onOpenLink={openLink}
+              onOpenApiKey={() => {
+                setDrawerOpen(false);
+                setApiKeyOpen(true);
+              }}
               onSwitchServer={() => {
                 setDrawerOpen(false);
                 setServerSheetOpen(true);
@@ -1368,6 +1386,12 @@ export function ChatScreen({route, navigation}: Props) {
           visible={serverSheetOpen}
           onClose={() => setServerSheetOpen(false)}
           onManage={() => navigation.navigate('Devices')}
+        />
+
+        <ApiKeySheet
+          visible={apiKeyOpen}
+          onClose={() => setApiKeyOpen(false)}
+          onSaved={() => void checkModel()}
         />
 
         <TeamChatSheet visible={teamSheetOpen} onClose={() => setTeamSheetOpen(false)} onStart={startTeamChat} />

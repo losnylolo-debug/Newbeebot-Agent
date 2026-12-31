@@ -59,6 +59,7 @@ export function DrawerMenu({
   onNavigate,
   onOpenFile,
   onOpenLink,
+  onOpenApiKey,
   onSwitchServer,
 }: {
   view: DrawerView;
@@ -79,6 +80,8 @@ export function DrawerMenu({
   onNavigate: (route: DrawerRoute) => void;
   onOpenFile: (file: ChatFile) => void;
   onOpenLink: (label: string, url: string, external: boolean) => void;
+  /** The 「填入 API Key」 entry: the quick key form over the chat. */
+  onOpenApiKey: () => void;
   onSwitchServer: () => void;
 }) {
   const t = useTheme();
@@ -114,6 +117,9 @@ export function DrawerMenu({
     if (e.kind === 'file') {
       const file = e.file;
       return <Item key={e.key} icon={e.icon} label={e.label} dim={!file} onPress={() => file && onOpenFile(file)} />;
+    }
+    if (e.kind === 'apikey') {
+      return <Item key={e.key} icon={e.icon} label={e.label} onPress={onOpenApiKey} />;
     }
     return (
       <Item

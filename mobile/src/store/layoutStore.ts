@@ -12,6 +12,8 @@ export interface ChatCommands {
   sessionActions: (session: SessionItem) => void;
   openFile: (file: ChatFile) => void;
   openLink: (label: string, url: string, external: boolean) => void;
+  /** The menu's 「填入 API Key」 entry. */
+  openApiKey: () => void;
   switchServer: () => void;
 }
 

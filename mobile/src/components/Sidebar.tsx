@@ -80,6 +80,7 @@ export function Sidebar() {
         onNavigate={openSection}
         onOpenFile={file => chat()?.openFile(file)}
         onOpenLink={(label, url, external) => chat()?.openLink(label, url, external)}
+        onOpenApiKey={() => inChat(c => c.openApiKey())}
         onSwitchServer={() => chat()?.switchServer()}
       />
     </View>

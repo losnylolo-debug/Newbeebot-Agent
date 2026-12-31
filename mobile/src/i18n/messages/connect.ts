@@ -85,6 +85,17 @@ const zh = {
   connect_guide_finish: '开始对话',
   connect_guide_step: '第 {n} / {total} 步',
   connect_guide_save_failed: '保存失败，请检查后重试',
+  connect_apikey_title: '填入你自己的 API Key，立刻开始运行模型',
+  connect_apikey_desc_before: '新装默认模型是 {model}（走 {provider}）。把你在 ',
+  connect_apikey_desc_after:
+    ' 申请的 Key 粘贴到下面保存，就能直接对话；内置体验 Key 额度用完时也需要换成自己的 Key。',
+  connect_apikey_placeholder: 'sk-...（粘贴你的 API Key）',
+  connect_apikey_placeholder_current: '当前：{masked}（粘贴新 Key 可替换）',
+  connect_apikey_save: '保存并启用',
+  connect_apikey_done: '已保存，模型已切换到你自己的 Key，现在可以直接对话了。',
+  connect_apikey_error: '保存失败：请检查 Key 是否正确、网络是否可用，然后重试。',
+  connect_apikey_more: '想换别的模型或填多个 Key？',
+  connect_apikey_models: '打开模型设置',
 };
 
 const en: Record<keyof typeof zh, string> = {
@@ -181,6 +192,17 @@ const en: Record<keyof typeof zh, string> = {
   connect_guide_finish: 'Start chatting',
   connect_guide_step: 'Step {n} of {total}',
   connect_guide_save_failed: 'Save failed, please check and retry',
+  connect_apikey_title: 'Paste your own API key and start running models',
+  connect_apikey_desc_before: 'A fresh install runs {model} through {provider}. Paste the key you created at ',
+  connect_apikey_desc_after:
+    ' below and save to start chatting right away; once the built-in trial key runs out, you will need your own key.',
+  connect_apikey_placeholder: 'sk-... (paste your API key)',
+  connect_apikey_placeholder_current: 'Current: {masked} (paste a new key to replace it)',
+  connect_apikey_save: 'Save and enable',
+  connect_apikey_done: 'Saved. Models now run on your own key, so you can chat right away.',
+  connect_apikey_error: 'Save failed: check the key and your network, then try again.',
+  connect_apikey_more: 'Want another model or more keys?',
+  connect_apikey_models: 'Open model settings',
 };
 
 export default {zh, en};
