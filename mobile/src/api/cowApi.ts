@@ -247,6 +247,36 @@ export async function transcribeVoice(file: PickedFile, agentId?: string) {
   );
 }
 
+/** One conversation as the document another device imports. */
+export async function exportSession(sessionId: string, agentId?: string) {
+  return http.request<unknown>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/export?${query({agent_id: agentId})}`,
+    {timeoutMs: 120_000},
+  );
+}
+
+/** What importing an exported conversation did on this server. */
+export interface SessionImportResult {
+  session_id: string;
+  title?: string;
+  /** Messages written; 0 when the same file was already here. */
+  imported: number;
+  skipped: boolean;
+  /** True when the id was taken, so the copy was stored under a fresh one. */
+  renamed: boolean;
+}
+
+/** Hands one exported conversation file to the server; nothing already stored is replaced. */
+export async function importSession(file: PickedFile, agentId?: string) {
+  const form = new FormData();
+  appendFile(form, 'file', file);
+  return http.upload<SessionImportResult>(
+    `/api/sessions/import?${query({agent_id: agentId})}`,
+    form,
+    120_000,
+  );
+}
+
 /**
  * Reads a text aloud with the server's speech model. With the reply's seq the
  * server also stores the audio on it, so history plays it without asking again.

@@ -1243,6 +1243,222 @@ class ConversationStore:
             finally:
                 conn.close()
 
+    # ------------------------------------------------------------------
+    # Conversation export / import
+    #
+    # One conversation leaves the store as a single JSON document and comes
+    # back in on another device (or after a reinstall). The two stores never
+    # talk to each other -- the document is carried by hand, as a file -- so an
+    # import only ever appends: nothing already here is overwritten, and an
+    # id that is already taken gets a fresh one instead of clobbering a row.
+    # ------------------------------------------------------------------
+
+    SESSION_EXPORT_FORMAT = "newbeebot.session"
+    SESSION_EXPORT_VERSION = 1
+    # A conversation that carries its whole tool history can be large; this is
+    # generous enough for a long one and still small enough to hold in memory.
+    SESSION_EXPORT_MAX_MESSAGES = 50000
+
+    def export_session(self, session_id: str) -> Optional[Dict[str, Any]]:
+        """One conversation with every message, as a portable document.
+
+        ``content`` and ``extras`` are the JSON strings the table holds, kept
+        verbatim so an import restores exactly what was exported. Returns None
+        when this store has no such session.
+        """
+        with self._lock:
+            conn = self._connect()
+            try:
+                aid = self._agent_id
+                row = conn.execute(
+                    "SELECT session_id, channel_type, title, created_at, last_active, "
+                    "msg_count, pinned FROM sessions WHERE agent_id = ? AND session_id = ?",
+                    (aid, session_id),
+                ).fetchone()
+                if not row:
+                    return None
+                try:
+                    rows = conn.execute(
+                        "SELECT seq, role, content, created_at, extras, run_id "
+                        "FROM messages WHERE agent_id = ? AND session_id = ? "
+                        "ORDER BY seq ASC LIMIT ?",
+                        (aid, session_id, self.SESSION_EXPORT_MAX_MESSAGES),
+                    ).fetchall()
+                except sqlite3.OperationalError:
+                    # A database that predates the extras/run_id columns.
+                    rows = [
+                        (r[0], r[1], r[2], r[3], "", "")
+                        for r in conn.execute(
+                            "SELECT seq, role, content, created_at FROM messages "
+                            "WHERE agent_id = ? AND session_id = ? ORDER BY seq ASC LIMIT ?",
+                            (aid, session_id, self.SESSION_EXPORT_MAX_MESSAGES),
+                        ).fetchall()
+                    ]
+            finally:
+                conn.close()
+
+        return {
+            "format": self.SESSION_EXPORT_FORMAT,
+            "version": self.SESSION_EXPORT_VERSION,
+            "app": "Newbeebot",
+            "exported_at": int(time.time()),
+            "session": {
+                "session_id": row[0],
+                "channel_type": row[1] or "web",
+                "title": row[2] or "",
+                "created_at": int(row[3] or 0),
+                "last_active": int(row[4] or 0),
+                "msg_count": int(row[5] or 0),
+                "pinned": bool(row[6]),
+            },
+            "messages": [
+                {
+                    "seq": int(r[0]),
+                    "role": r[1],
+                    "content": r[2],
+                    "created_at": int(r[3] or 0),
+                    "extras": r[4] or "",
+                    "run_id": r[5] or "",
+                }
+                for r in rows
+            ],
+        }
+
+    def import_session(self, payload: Any) -> Dict[str, Any]:
+        """Add a conversation from an exported document to this store.
+
+        The original session id is reused when this store does not have it
+        yet. When it is taken, the document is stored under a fresh id
+        (``<id>-2``, ``<id>-3``, ...) rather than replacing what is here; the
+        same file imported twice therefore changes nothing the second time.
+
+        Raises ValueError when the document is not a usable export.
+
+        Returns:
+            {"session_id", "title", "imported" (messages written),
+             "skipped" (bool), "renamed" (bool)}
+        """
+        if not isinstance(payload, dict):
+            raise ValueError("not a session export")
+        if payload.get("format") != self.SESSION_EXPORT_FORMAT:
+            raise ValueError("not a session export")
+        version = payload.get("version")
+        if not isinstance(version, int) or not 1 <= version <= self.SESSION_EXPORT_VERSION:
+            raise ValueError(f"unsupported export version: {version!r}")
+
+        meta = payload.get("session") if isinstance(payload.get("session"), dict) else {}
+        raw_session_id = str(meta.get("session_id") or "").strip()
+        if not raw_session_id:
+            raise ValueError("export has no session id")
+        title = str(meta.get("title") or "").strip()[:200]
+        channel_type = str(meta.get("channel_type") or "").strip() or "web"
+
+        incoming = []
+        for item in (payload.get("messages") or []):
+            if not isinstance(item, dict):
+                continue
+            role = str(item.get("role") or "").strip()
+            if not role:
+                continue
+            content = item.get("content", "")
+            extras = item.get("extras") or ""
+            incoming.append({
+                "role": role,
+                # Both columns hold JSON text; accept a decoded value too, so a
+                # hand-edited document still imports.
+                "content": content if isinstance(content, str) else json.dumps(content, ensure_ascii=False),
+                "extras": extras if isinstance(extras, str) else json.dumps(extras, ensure_ascii=False),
+                "created_at": int(item.get("created_at") or 0),
+            })
+        if not incoming:
+            raise ValueError("export has no messages")
+        if len(incoming) > self.SESSION_EXPORT_MAX_MESSAGES:
+            raise ValueError("export is too large")
+
+        signature = [(m["role"], m["content"]) for m in incoming]
+        now = int(time.time())
+
+        with self._lock:
+            conn = self._connect()
+            try:
+                aid = self._agent_id
+                if aid and not self._has_composite_session_key(conn):
+                    raise ValueError("conversation database still uses single-Agent keys")
+
+                session_id = raw_session_id
+                exists = conn.execute(
+                    "SELECT 1 FROM sessions WHERE agent_id = ? AND session_id = ?",
+                    (aid, session_id),
+                ).fetchone()
+                if exists:
+                    here = conn.execute(
+                        "SELECT role, content FROM messages WHERE agent_id = ? AND session_id = ? "
+                        "ORDER BY seq ASC",
+                        (aid, session_id),
+                    ).fetchall()
+                    if [(r[0], r[1]) for r in here] == signature:
+                        return {
+                            "session_id": session_id,
+                            "title": title,
+                            "imported": 0,
+                            "skipped": True,
+                            "renamed": False,
+                        }
+                    session_id = self._free_session_id(conn, aid, raw_session_id)
+
+                with conn:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO sessions "
+                        "(agent_id, session_id, channel_type, title, created_at, "
+                        " last_active, msg_count, pinned, context_start_seq) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                        (
+                            aid, session_id, channel_type, title,
+                            int(meta.get("created_at") or now),
+                            int(meta.get("last_active") or now),
+                            len(incoming),
+                            1 if meta.get("pinned") else 0,
+                        ),
+                    )
+                    for seq, item in enumerate(incoming):
+                        conn.execute(
+                            "INSERT INTO messages "
+                            "(agent_id, session_id, seq, role, content, created_at, extras, run_id) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, '')",
+                            (
+                                aid, session_id, seq, item["role"], item["content"],
+                                item["created_at"] or now, item["extras"],
+                            ),
+                        )
+            finally:
+                conn.close()
+
+        logger.info(
+            f"[ConversationStore] Imported session {session_id} "
+            f"({len(incoming)} messages, from {raw_session_id})"
+        )
+        return {
+            "session_id": session_id,
+            "title": title,
+            "imported": len(incoming),
+            "skipped": False,
+            "renamed": session_id != raw_session_id,
+        }
+
+    @staticmethod
+    def _free_session_id(conn: sqlite3.Connection, agent_id: str, base: str) -> str:
+        """A session id derived from ``base`` that no row in this store holds."""
+        for n in range(2, 1000):
+            candidate = f"{base}-{n}"
+            taken = conn.execute(
+                "SELECT 1 FROM sessions WHERE agent_id = ? AND session_id = ?",
+                (agent_id, candidate),
+            ).fetchone()
+            if not taken:
+                return candidate
+        import uuid
+        return f"{base}-{uuid.uuid4().hex[:8]}"
+
     def prune_scheduled_messages(
         self,
         session_id: str,

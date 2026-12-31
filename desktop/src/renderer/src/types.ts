@@ -26,6 +26,13 @@ export interface ElectronAPI {
   restartBackend: () => Promise<boolean>
   selectDirectory: () => Promise<string | null>
   selectFile: (filters?: { name: string; extensions: string[] }[]) => Promise<string | null>
+  /** Save renderer-built text to a file the user picks; canceled reports the dialog was dismissed. */
+  saveTextFile?: (payload: { name?: string; content?: string }) => Promise<{
+    ok: boolean
+    path?: string
+    canceled?: boolean
+    error?: string
+  }>
   /** Open a local file with the OS default app. Resolves to '' on success. */
   openPath: (targetPath: string) => Promise<string>
   /** Show a local file selected in Finder / Explorer. */
@@ -544,6 +551,34 @@ export interface SessionItem {
   /** Everyone in the conversation (owner first) when more than one Agent is
    *  in it; absent for an ordinary solo chat. */
   participants?: AgentBadge[]
+}
+
+/**
+ * A conversation exported to a file, to be imported on another device.
+ * `content` and `extras` on each message are the JSON strings the store holds,
+ * carried verbatim so an import restores exactly what was exported.
+ */
+export interface SessionExportDoc {
+  format: string
+  version: number
+  app?: string
+  exported_at?: number
+  session?: {
+    session_id: string
+    channel_type?: string
+    title?: string
+    created_at?: number
+    last_active?: number
+    msg_count?: number
+    pinned?: boolean
+  }
+  messages?: {
+    seq: number
+    role: string
+    content: string
+    created_at: number
+    extras?: string
+  }[]
 }
 
 /** The compact Agent identity the backend attaches to sessions and teams. */

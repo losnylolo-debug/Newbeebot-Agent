@@ -3,6 +3,7 @@ Newbeebot 软件许可协议（第 1.0 版）
 
 个人使用：免费、开源
     商业使用：必须事先取得书面授权并支付授权费用
+    商业授权价目：团队 2,999 元 / 年（人民币） · 企业 5,999 元 / 年起
 
 Copyright (c) 2026 Lu Xin（卢鑫）—— Newbeebot 发行版、本仓库新增与修改的全部内容
 Upstream CowAgent: Copyright (c) 2022 zhayujie，MIT 许可原文见 LICENSE-UPSTREAM-MIT.txt
@@ -54,13 +55,24 @@ Upstream CowAgent: Copyright (c) 2022 zhayujie，MIT 许可原文见 LICENSE-UPS
 上述任何一项，均须依第 4 条取得商业授权后方可实施。
 
 ──────────────────────────────────────────────────────────────
-第四条  如何取得商业授权
+第四条  商业授权与授权费
 
-4.1 商业授权按需定制（按使用主体、部署数量、使用方式与期限确定），须签署书面
-    商业授权协议并一次性或按约定支付授权费用。
-4.2 请通过 losnylolo@gmail.com 提出申请，说明：使用主体名称、使用场景、部署端与
+4.1 商业授权按下列公开价目执行（人民币）：
+
+    个人使用      免费           个人学习、研究、自用、个人创作与非营利项目（见第二条）
+    团队授权      2,999 元 / 年   适合小团队、工作室、初创团队：用于其内部办公与自身业务
+    企业授权      5,999 元 / 年起 适合公司、机构、政府与社会团体：使用者人数更多、部署
+                                端与数量更多，具体价格在该起步价上按规模确定
+
+4.2 上述授权费仅指本软件的使用授权，不含第三方模型 / API 用量费用与任何第三方服务
+    费用，这些费用由使用者自行承担。
+4.3 授权范围（使用主体、使用者人数、部署端与设备数量、是否对外提供服务或集成进
+    商业产品、授权期限）以书面商业授权协议约定；需要超出上述档位范围的，在原价
+    基础上按实际规模另议，并同样以书面协议确定。
+4.4 请通过 losnylolo@gmail.com 提出申请，说明：使用主体名称、使用场景、部署端与
     设备/用户数量、是否需要二次开发或对外提供服务、所需期限。
-4.3 取得书面授权并完成付费前，不视为获得商业使用的许可；任何口头沟通不构成授权。
+4.5 须签署书面商业授权协议并一次性或按约定支付授权费用；取得书面授权并完成付费前，
+    不视为获得商业使用的许可，任何口头沟通不构成授权。
 
 ──────────────────────────────────────────────────────────────
 第五条  与其他许可的关系
@@ -113,6 +125,13 @@ its business, integrating the software into paid products or services, offering
 paid services, training, consulting, hosting as a service (SaaS), reselling,
 redistribution, or earning money through ads, paid content or subscriptions —
 requires a prior written commercial license and payment of a license fee.**
+
+Published commercial license fees (CNY): **Team — 2,999 CNY / year** (small
+teams, studios, startups; internal use); **Enterprise — from 5,999 CNY /
+year** (companies, institutions, government and associations; priced by scale
+from that starting point). The fee covers the software licence only and
+excludes third-party model / API usage charges, which the user pays
+separately.
 
 To obtain a commercial license, contact losnylolo@gmail.com with the entity
 name, intended use, deployment/seat count and term.

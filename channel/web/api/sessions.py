@@ -1338,3 +1338,140 @@ class MessageDeleteHandler:
         except Exception as e:
             logger.error(f"[WebChannel] Message delete error: {e}")
             return json.dumps({"status": "error", "message": str(e)})
+
+
+# ----------------------------------------------------------------------
+# Conversation export / import
+#
+# Records do not sync between devices, so a conversation travels as a file:
+# the phone exports it and the desktop imports it, or the other way round.
+# The document is the one ConversationStore builds, posted back verbatim.
+# ----------------------------------------------------------------------
+
+
+def _export_disposition(doc: dict) -> str:
+    """Content-Disposition for an export, keeping a Chinese title readable.
+
+    The ASCII name is what every client can save; ``filename*`` carries the
+    title-derived one for the clients that understand RFC 5987.
+    """
+    from urllib.parse import quote
+    import time as _time
+
+    title = str((doc.get("session") or {}).get("title") or "")
+    slug = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", title).strip()[:40].strip()
+    stamp = _time.strftime("%Y%m%d-%H%M")
+    if not slug:
+        return f'attachment; filename="newbeebot-session-{stamp}.json"'
+    return (
+        f'attachment; filename="newbeebot-session-{stamp}.json"; '
+        f"filename*=UTF-8''{quote(slug + '-' + stamp + '.json')}"
+    )
+
+
+class SessionExportHandler:
+    """One conversation as a JSON document, ready to be imported elsewhere.
+
+    A browser navigating here gets a file; the app fetches the same document
+    and hands it to the user through its own save dialog.
+    """
+
+    def GET(self, session_id: str):
+        _require_auth()
+        web.header('Content-Type', 'application/json; charset=utf-8')
+        try:
+            session_id = (session_id or '').strip()
+            if not session_id:
+                return json.dumps({"status": "error", "message": "session_id required"})
+            params = web.input(agent_id='')
+            agent_id = _request_agent_id(params)
+            from agent.memory import get_conversation_store
+            store = get_conversation_store(_get_workspace_root(agent_id=agent_id))
+            doc = store.export_session(session_id)
+            if not doc:
+                return json.dumps({"status": "error", "message": "session not found"})
+            web.header('Content-Disposition', _export_disposition(doc))
+            web.header('Cache-Control', 'no-store')
+            return json.dumps(doc, ensure_ascii=False)
+        except Exception as e:
+            logger.error(f"[WebChannel] Session export error: {e}")
+            return json.dumps({"status": "error", "message": str(e)})
+
+
+class SessionImportHandler:
+    """Take a conversation exported from another device into this store.
+
+    The document arrives either as a JSON body (the app posts what it read)
+    or as a multipart ``file`` (a client that only has the file to hand over,
+    such as the phone's document picker). Nothing already stored is replaced:
+    see ``ConversationStore.import_session``.
+    """
+
+    MAX_BODY_BYTES = 32 * 1024 * 1024
+
+    def POST(self):
+        _require_auth()
+        web.header('Content-Type', 'application/json; charset=utf-8')
+        try:
+            from channel.web.core._common import (
+                _multipart_lists,
+                _read_uploaded_file_bytes_limited,
+                _scoped_agent_id,
+            )
+
+            env = getattr(web.ctx, 'env', {}) or {}
+            try:
+                declared = int(env.get('CONTENT_LENGTH') or 0)
+            except (TypeError, ValueError):
+                declared = 0
+            if declared > self.MAX_BODY_BYTES:
+                return json.dumps({
+                    "status": "error", "code": 413,
+                    "message": "session export too large",
+                })
+
+            content_type = str(env.get('CONTENT_TYPE') or '').lower()
+            agent_id = None
+            payload = None
+
+            if content_type.startswith('multipart/'):
+                params = _multipart_lists(8)
+                agent_id = _scoped_agent_id(params)
+                files = list(params.get('file') or []) + list(params.get('files') or [])
+                upload = files[0] if files else None
+                if upload is None:
+                    return json.dumps({"status": "error", "message": "No file uploaded"})
+                try:
+                    raw = _read_uploaded_file_bytes_limited(upload, self.MAX_BODY_BYTES)
+                except ValueError:
+                    return json.dumps({
+                        "status": "error", "code": 413,
+                        "message": "session export too large",
+                    })
+                payload = json.loads(raw.decode('utf-8-sig'))
+            else:
+                raw = web.data()
+                if len(raw) > self.MAX_BODY_BYTES:
+                    return json.dumps({
+                        "status": "error", "code": 413,
+                        "message": "session export too large",
+                    })
+                body = json.loads(raw.decode('utf-8-sig') or '{}')
+                # A client may wrap the document ({data: <export>}); unwrap so
+                # both shapes import, then read the Agent either put in.
+                payload = body.get('data') if isinstance(body, dict) and 'data' in body else body
+                agent_id = _scoped_agent_id(body if isinstance(body, dict) else {})
+
+            from agent.memory import get_conversation_store
+            store = get_conversation_store(_get_workspace_root(agent_id=agent_id))
+            result = store.import_session(payload)
+
+            # The imported conversation may be the one already open elsewhere
+            # in the window; nothing is cached from the store, so no refresh
+            # is needed here beyond what the client does after the response.
+            return json.dumps({"status": "success", **result}, ensure_ascii=False)
+        except ValueError as e:
+            return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
+        except Exception as e:
+            logger.error(f"[WebChannel] Session import error: {e}")
+            return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)

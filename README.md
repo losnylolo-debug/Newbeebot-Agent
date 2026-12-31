@@ -1,6 +1,6 @@
 ﻿> **Newbeebot 2.5.0 中文定制版（基于 CowAgent，个人免费 · 商用需付费授权）**
 >
-> **⚠️ 许可**：个人学习、研究、自用与非营利使用**免费开源**；**任何商业使用（公司/机构内部办公、集成进商业产品、对外收费服务、SaaS 托管、带货/广告变现、再分发转售等）必须先取得书面商业授权并支付授权费用** —— 见 [`LICENSE`](LICENSE) 与 [`NOTICE.md`](NOTICE.md)，联系 losnylolo@gmail.com。
+> **⚠️ 许可（个人免费 · 团队 2,999 元/年 · 企业 5,999 元/年起）**：个人学习、研究、自用与非营利使用**免费开源**；**任何商业使用（公司/机构内部办公、集成进商业产品、对外收费服务、SaaS 托管、带货/广告变现、再分发转售等）必须先取得书面商业授权并支付授权费用** —— 团队授权 **2,999 元 / 年**、企业授权 **5,999 元 / 年起**（仅软件使用授权，不含模型 / API 用量费），见 [`LICENSE`](LICENSE) 与 [`NOTICE.md`](NOTICE.md)，申请联系 losnylolo@gmail.com。
 >
 > 本仓库是 [zhayujie/CowAgent](https://github.com/zhayujie/CowAgent) 的定制发行版，上游代码遵其 MIT License（原文见 `LICENSE-UPSTREAM-MIT.txt`，原版权与许可声明均已保留）。产品名改为 **Newbeebot**，内置 Inferway（国内直连、支付宝充值）、4 个按用途分类的 Agent、27 个模型的能力/场景/价格标注、防误选确认、圣诞新年主题与飘雪、动态助手图标、图文使用指南。
 >
@@ -8,12 +8,13 @@
 > - 定制说明：见 [NOTICE.md](./NOTICE.md)
 > - 图文指南：应用内左侧「管理 → 使用指南」
 > - 注册/充值（支持支付宝）：https://inferway.ai/r/C8EJGF7G
+> - 客服邮箱（使用问题、反馈、商业授权）：losnylolo@gmail.com
 
 <p align="center"><img src="https://github.com/user-attachments/assets/eca9a9ec-8534-4615-9e0f-96c5ac1d10a3" alt="CowAgent" width="420" /></p>
 
 <p align="center">
   <a href="https://github.com/zhayujie/CowAgent/releases/latest"><img src="https://img.shields.io/github/v/release/zhayujie/CowAgent?cacheSeconds=3600" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-%E4%B8%AA%E4%BA%BA%E5%85%8D%E8%B4%B9%20%7C%20%E5%95%86%E7%94%A8%E9%9C%80%E4%BB%98%E8%B4%B9-orange.svg" alt="License: Personal free / Commercial paid"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-%E4%B8%AA%E4%BA%BA%E5%85%8D%E8%B4%B9%20%7C%20%E5%9B%A2%E9%98%9F%202999%20%7C%20%E4%BC%81%E4%B8%9A%205999%2B-orange.svg" alt="License: Personal free / Commercial paid"></a>
   <a href="https://github.com/zhayujie/CowAgent"><img src="https://img.shields.io/github/stars/zhayujie/CowAgent?style=flat-square&cacheSeconds=3600" alt="Stars"></a>
   <a href="https://docs.cowagent.ai/"><img src="https://img.shields.io/badge/Docs-cowagent.ai-blue?style=flat&logo=readthedocs&logoColor=white" alt="Docs"></a>
   <a href="https://cdn.link-ai.tech/code/cow/cowagent-wechat-group.png"><img src="https://img.shields.io/badge/WeChat-Group-07C160?style=flat&logo=wechat&logoColor=white" alt="WeChat Group"></a>
@@ -336,7 +337,7 @@ All kinds of contributions are welcome — new features, bug fixes, performance 
 
 ## ⚠️ Disclaimer
 
-1. This Newbeebot distribution is licensed under the [Newbeebot License v1.0](LICENSE): **free for personal, non-commercial use; any commercial use requires a paid written license** (contact losnylolo@gmail.com). Upstream CowAgent code remains under the [MIT License](LICENSE-UPSTREAM-MIT.txt). You are responsible for complying with applicable laws and regulations in your jurisdiction; the maintainers assume no liability for any consequences arising from use of this project.
+1. This Newbeebot distribution is licensed under the [Newbeebot License v1.0](LICENSE): **free for personal, non-commercial use; any commercial use requires a paid written license** — published fees: **Team 2,999 CNY/year, Enterprise from 5,999 CNY/year** (software licence only; model / API usage is billed separately). Contact losnylolo@gmail.com to apply. Upstream CowAgent code remains under the [MIT License](LICENSE-UPSTREAM-MIT.txt). You are responsible for complying with applicable laws and regulations in your jurisdiction; the maintainers assume no liability for any consequences arising from use of this project.
 2. **Cost & safety:** Agent mode consumes substantially more tokens than regular chat — pick models that balance quality and cost. The Agent has access to your local operating system, so only deploy it in trusted environments.
 3. CowAgent is a pure open-source project and does not participate in, authorize, or issue any cryptocurrency.
 

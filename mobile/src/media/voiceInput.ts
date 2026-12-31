@@ -1,6 +1,7 @@
 import {PermissionsAndroid, Platform} from 'react-native';
 import {deviceModule} from './cowNative';
 import {holdBackground} from './backgroundHold';
+import {readJSON, writeJSON} from '../storage/kv';
 
 /** What one listening pass heard, or the reason it heard nothing. */
 export interface SpeechResult {
@@ -26,14 +27,38 @@ export function speechAvailable(): boolean {
 }
 
 /**
- * False once a pass has shown this phone has no speech engine that answers. Kept for the run,
- * not saved: a tap that would only fail again goes straight to hold-to-talk instead.
+ * False once a pass has shown this phone has no speech engine that answers. Saved, so a phone
+ * with no engine is not asked again after a restart: a tap on the mic goes straight to
+ * hold-to-talk (server recognition) instead of failing once more first. The verdict is kept
+ * for a week only, so installing a speech engine later brings the on-device path back.
  */
+const ENGINE_KEY = 'speech.engine_broken_at';
+const ENGINE_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
+
 let engineUsable = true;
+let engineLoaded = false;
+
+/** Reads the remembered verdict once, before the first dictation of the run. */
+export async function loadSpeechEngine(): Promise<void> {
+  if (engineLoaded) {
+    return;
+  }
+  engineLoaded = true;
+  const brokenAt = await readJSON<number>(ENGINE_KEY, 0);
+  if (brokenAt) {
+    engineUsable = Date.now() - brokenAt > ENGINE_RETRY_MS;
+  }
+}
 
 /** Whether a dictation pass is still worth trying on the phone's own engine. */
 export function speechEngineUsable(): boolean {
   return engineUsable;
+}
+
+/** Remembers that this phone's own engine does not answer, so the next tap skips it. */
+function rememberEngineBroken(): void {
+  engineUsable = false;
+  writeJSON(ENGINE_KEY, Date.now()).catch(() => undefined);
 }
 
 const REASONS: Record<string, SpeechResult['error']> = {
@@ -61,7 +86,7 @@ const REASONS: Record<string, SpeechResult['error']> = {
  */
 export async function listenOnce(options: {language?: string; preferOffline?: boolean} = {}): Promise<SpeechResult> {
   if (!speechAvailable()) {
-    engineUsable = false;
+    rememberEngineBroken();
     return {text: '', error: 'no_engine', message: 'This device has no on-device speech recognition.'};
   }
   // The phone's recognizer reads the microphone from the app process, so ask for the
@@ -86,7 +111,7 @@ export async function listenOnce(options: {language?: string; preferOffline?: bo
         result.error === 'busy' ||
         result.error === 'network'
       ) {
-        engineUsable = false;
+        rememberEngineBroken();
       }
       release();
       resolve(result);

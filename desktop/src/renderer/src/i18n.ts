@@ -4,6 +4,7 @@ import scheduleStrings from './locales/schedule'
 import inboxStrings from './locales/inbox'
 import queueStrings from './locales/queue'
 import assetsStrings from './locales/assets'
+import appCatalogStrings from './locales/appCatalog'
 
 const translations: Record<string, Record<string, string>> = {
   zh: {
@@ -470,6 +471,14 @@ const translations: Record<string, Record<string, string>> = {
     session_delete: '删除',
     session_delete_title: '删除会话',
     session_delete_confirm: '确认删除会话「{name}」？此操作不可恢复。',
+    session_export_tip: '导出这个会话为文件，可在另一台设备导入',
+    session_export_done: '已导出到 {path}',
+    session_export_failed: '导出失败：{error}',
+    session_import_tip: '导入会话文件（从另一台设备导出）',
+    session_import_done: '已导入「{title}」，共 {count} 条消息',
+    session_import_skipped: '这个会话已经在这台设备上了',
+    session_import_failed: '导入失败：{error}',
+    session_import_invalid: '这不是一个会话导出文件',
     session_empty: '暂无会话',
     session_today: '今天',
     session_yesterday: '昨天',
@@ -2020,6 +2029,14 @@ const translations: Record<string, Record<string, string>> = {
     session_delete: 'Delete',
     session_delete_title: 'Delete chat',
     session_delete_confirm: 'Delete chat "{name}"? This cannot be undone.',
+    session_export_tip: 'Export this chat to a file you can import on another device',
+    session_export_done: 'Exported to {path}',
+    session_export_failed: 'Export failed: {error}',
+    session_import_tip: 'Import a chat file exported on another device',
+    session_import_done: 'Imported "{title}" with {count} messages',
+    session_import_skipped: 'This chat is already on this device',
+    session_import_failed: 'Import failed: {error}',
+    session_import_invalid: 'That is not an exported chat file',
     session_empty: 'No conversations yet',
     session_today: 'Today',
     session_yesterday: 'Yesterday',
@@ -3110,7 +3127,7 @@ const translations: Record<string, Record<string, string>> = {
   },
 }
 
-for (const extra of [boardStrings, taskDetailStrings, scheduleStrings, inboxStrings, queueStrings, assetsStrings]) {
+for (const extra of [boardStrings, taskDetailStrings, scheduleStrings, inboxStrings, queueStrings, assetsStrings, appCatalogStrings]) {
   Object.assign(translations.zh, extra.zh)
   Object.assign(translations.en, extra.en)
 }

@@ -59,7 +59,7 @@ import {tr, trf} from '../i18n';
 import {LOCAL_SERVER_ID} from '../kernel/localKernel';
 import {canTakePhoto, pickDocuments, pickPhotos, takePhoto} from '../media/picker';
 import type {Recording} from '../media/types';
-import {listenOnce, speechEngineUsable} from '../media/voiceInput';
+import {listenOnce, loadSpeechEngine, speechEngineUsable} from '../media/voiceInput';
 import {linkAsPage} from '../navigation/menuViews';
 import {openWebPage} from '../navigation/openWeb';
 import type {RootStackParamList} from '../navigation/types';
@@ -787,7 +787,9 @@ export function ChatScreen({route, navigation}: Props) {
     if (dictatingRef.current) {
       return true;
     }
-    // This phone already showed it has no engine that answers: go straight to the pad.
+    // A phone that already showed it has no engine that answers goes straight to the pad,
+    // including after a restart — the verdict is remembered, not asked again.
+    await loadSpeechEngine();
     if (!speechEngineUsable()) {
       return false;
     }
@@ -809,8 +811,9 @@ export function ChatScreen({route, navigation}: Props) {
       }
       // No engine, or one that refused to run (client_error/network/busy): hand the tap over to
       // hold-to-talk, which uploads the recording to the server's ASR instead of asking the
-      // phone to listen. The short reason stays visible so a failing engine can be reported.
-      showToast(trf('voice_fallback', {error: res.error ?? 'failed'}));
+      // phone to listen. Said once, and only as a hint: the verdict is remembered, so the next
+      // tap opens the pad without another message.
+      showToast(tr('voice_fallback'));
       return false;
     } finally {
       dictatingRef.current = false;

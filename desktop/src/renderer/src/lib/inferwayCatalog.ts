@@ -10,7 +10,7 @@ export type InferwayCategory = 'text' | 'uncensored'
 export interface InferwayModelMeta {
   id: string
   name: string
-  short: string
+  short?: string
   vendor: string
   category: InferwayCategory
   tier: InferwayTier

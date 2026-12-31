@@ -19,6 +19,8 @@ import {
   ExternalLink,
   CreditCard,
   BookOpen,
+  KeyRound,
+  Mail,
 } from 'lucide-react'
 import type { Theme } from '../theme/themes'
 import ThemeFlyout from '../components/ThemePicker'
@@ -32,6 +34,7 @@ import { useTheme } from '../hooks/useTheme'
 import { usePlatform } from '../hooks/usePlatform'
 import { useUpdateStore, hasPendingUpdate, hasAvailableUpdate } from '../store/updateStore'
 import UpdateBanner from '../components/UpdateBanner'
+import ApiKeyDialog from '../components/ApiKeyDialog'
 import Tooltip from '../components/Tooltip'
 import InstanceSwitcher from '../components/instances/InstanceSwitcher'
 import { useInstanceStore } from '../store/instanceStore'
@@ -118,6 +121,8 @@ const NavRail: React.FC<NavRailProps> = ({ onLangChange }) => {
   const checking = updateState.status?.state === 'checking'
 
   const [menuOpen, setMenuOpen] = useState(false)
+  // 「填入 API Key」 dialog opened from the pinned entry above 使用指南.
+  const [keyDialogOpen, setKeyDialogOpen] = useState(false)
   const [addThemeOpen, setAddThemeOpen] = useState(false)
   // Local fallback so a version always shows even if the main-process IPC is
   // unavailable (e.g. dev/web preview). The real value comes from
@@ -278,6 +283,30 @@ const NavRail: React.FC<NavRailProps> = ({ onLangChange }) => {
                   </button>
                 )
               })}
+              {/* Always-visible 「填入 API Key」 entry, sitting right above the
+                  guide: a fresh install runs DeepSeek through Inferway and the
+                  field to paste your own key used to be buried in Settings ›
+                  Models, which new users could not find. */}
+              {group.id === 'manage' && (
+                <button
+                  type="button"
+                  onClick={() => setKeyDialogOpen(true)}
+                  title={collapsed ? '填入 API Key' : '填入自己的 API Key，立刻开始运行模型'}
+                  className={`group w-full flex items-center gap-3 rounded-btn cursor-pointer transition-colors h-9 mt-1 border ${
+                    collapsed ? 'justify-center px-0' : 'px-3'
+                  } border-accent/35 bg-accent-soft text-accent hover:border-accent`}
+                >
+                  <KeyRound size={18} strokeWidth={1.9} className="flex-shrink-0" />
+                  {!collapsed && (
+                    <>
+                      <span className="flex-1 min-w-0 text-left text-[12.5px] font-semibold truncate">填入 API Key</span>
+                      <span className="flex-shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                        开始运行
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
               {/* Built-in user guide, pinned under 管理 next to the recharge
                   shortcut so newbies always find the illustrated walkthrough. */}
               {group.id === 'manage' && (
@@ -421,6 +450,7 @@ const NavRail: React.FC<NavRailProps> = ({ onLangChange }) => {
         onImport={importTheme}
         onOpenDir={() => void openThemesDir()}
       />
+      <ApiKeyDialog open={keyDialogOpen} onClose={() => setKeyDialogOpen(false)} />
     </aside>
   )
 }
@@ -493,6 +523,11 @@ const FooterMenu: React.FC<{
           icon={<MessageSquareWarning size={16} />}
           label={t('menu_feedback')}
           onClick={() => onOpenLink(FEEDBACK_URL)}
+        />
+        <MenuItem
+          icon={<Mail size={16} />}
+          label={getLang() === 'zh' ? '客服邮箱 losnylolo@gmail.com' : 'Support: losnylolo@gmail.com'}
+          onClick={() => onOpenLink('mailto:losnylolo@gmail.com')}
         />
         <div className="my-1 border-t border-subtle" />
       </>

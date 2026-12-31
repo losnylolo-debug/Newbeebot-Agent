@@ -1,9 +1,10 @@
 import {faPenToSquare, faTrashCan} from '@fortawesome/free-regular-svg-icons';
-import {faArrowDown, faArrowUp, faPlus, faThumbtack} from '@fortawesome/free-solid-svg-icons';
+import {faArrowDown, faArrowUp, faFileExport, faPlus, faThumbtack} from '@fortawesome/free-solid-svg-icons';
 import type {IconDefinition} from '@fortawesome/fontawesome-svg-core';
 import React, {useEffect, useState} from 'react';
-import {Pressable, Text, TextInput, View} from 'react-native';
-import {tr} from '../i18n';
+import {Pressable, Share, Text, TextInput, View} from 'react-native';
+import {createWorkspaceText, exportSession} from '../api/cowApi';
+import {tr, trf} from '../i18n';
 import type {SessionItem} from '../protocol/events';
 import {useAgentStore} from '../store/agentStore';
 import {useLayoutStore} from '../store/layoutStore';
@@ -14,6 +15,18 @@ import {makeStyles, useTheme} from '../theme/theme';
 import type {SessionGroup, Space} from '../utils/sessionGroups';
 import {Sheet} from './Sheet';
 import {Icon} from './Icon';
+import {showToast} from './Toast';
+
+/** Where an exported conversation lands in the workspace, next to the backups. */
+const EXPORT_DIR = 'newbeebot/exports';
+/** Past this size the document is only saved, never handed to the share sheet. */
+const SHARE_MAX_CHARS = 60_000;
+
+function stamp(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
 
 /** Pin, rename and delete for one conversation, as a long press on it offers. */
 export function SessionActions({
@@ -48,6 +61,27 @@ export function SessionActions({
       setError(e instanceof Error ? e.message : String(e));
     }
   };
+
+  /**
+   * Writes the conversation to the workspace as a JSON document another device can import,
+   * and hands the same text to the system share sheet when it is small enough to travel
+   * that way — the one way off this phone without any cloud sync.
+   */
+  const exportOne = (s: SessionItem) =>
+    run(async () => {
+      const doc = await exportSession(s.session_id, useAgentStore.getState().currentId ?? undefined);
+      const text = JSON.stringify(doc, null, 2);
+      const path = `${EXPORT_DIR}/session-${stamp()}.json`;
+      const saved = await createWorkspaceText(path, text).catch(() => null);
+      const title = s.title || tr('session_untitled');
+      if (text.length <= SHARE_MAX_CHARS) {
+        await Share.share({title: `newbeebot-session-${stamp()}.json`, message: text}, {dialogTitle: tr('session_export')});
+        showToast(trf('session_exported', {title, n: s.msg_count}));
+        return;
+      }
+      // Too big for a share sheet: the workspace copy is the way across.
+      showToast(trf('session_exported_saved', {path: saved?.path ?? path}));
+    });
 
   const remove = (s: SessionItem) =>
     run(async () => {
@@ -88,6 +122,7 @@ export function SessionActions({
             onPress={() => session && run(() => store.setPinned(session, !session.pinned))}
           />
           <SessionAction icon={faPenToSquare} label={tr('common_rename')} onPress={() => setMode('rename')} />
+          <SessionAction icon={faFileExport} label={tr('session_export')} onPress={() => session && exportOne(session)} />
           <SessionAction
             icon={faTrashCan}
             label={mode === 'confirmDelete' ? tr('session_confirm_delete') : tr('common_delete')}

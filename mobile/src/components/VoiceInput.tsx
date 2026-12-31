@@ -14,6 +14,8 @@ const MIN_MS = 700;
 const MAX_MS = 60_000;
 /** How far up the finger must slide before releasing cancels. */
 const CANCEL_DY = 64;
+/** A press shorter than this is a tap: it starts recording and waits for a second tap. */
+const TAP_MS = 350;
 const BARS = 22;
 
 type Phase = 'idle' | 'recording';
@@ -24,10 +26,12 @@ interface VoiceState {
   /** Recent input levels, oldest first, each 0..1. */
   levels: number[];
   cancelArmed: boolean;
+  /** Recording started by a tap: it keeps going until the next tap sends it. */
+  tapMode: boolean;
 }
 
 const QUIET = Array.from({length: BARS}, () => 0);
-const IDLE: VoiceState = {phase: 'idle', elapsed: 0, levels: QUIET, cancelArmed: false};
+const IDLE: VoiceState = {phase: 'idle', elapsed: 0, levels: QUIET, cancelArmed: false, tapMode: false};
 
 const useVoiceStore = create<VoiceState>(() => IDLE);
 
@@ -37,6 +41,10 @@ let recorder: Promise<unknown> = Promise.resolve();
 let press = 0;
 let holding = false;
 let armed = false;
+/** A tap started this recording and left it running; the next tap sends it. */
+let latched = false;
+/** When the current press began, to tell a tap from a hold. */
+let grantAt = 0;
 
 function begin(onRecorded: (rec: Recording) => void) {
   if (holding) {
@@ -45,6 +53,7 @@ function begin(onRecorded: (rec: Recording) => void) {
   const id = ++press;
   holding = true;
   armed = false;
+  latched = false;
   useSpeechStore.getState().stop();
   useVoiceStore.setState({...IDLE, phase: 'recording'});
   const onTick = (elapsed: number, level: number | null) => {
@@ -84,6 +93,7 @@ async function finish(onRecorded: (rec: Recording) => void, forceCancel = false)
     return;
   }
   holding = false;
+  latched = false;
   const cancel = armed || forceCancel;
   const started = starting;
   starting = null;
@@ -113,6 +123,7 @@ export function HoldToTalk({disabled, onRecorded}: {disabled: boolean; onRecorde
   const styles = useStyles();
   const phase = useVoiceStore(s => s.phase);
   const cancelArmed = useVoiceStore(s => s.cancelArmed);
+  const tapMode = useVoiceStore(s => s.tapMode);
   const onRecordedRef = useRef(onRecorded);
   onRecordedRef.current = onRecorded;
   const disabledRef = useRef(disabled);
@@ -125,12 +136,33 @@ export function HoldToTalk({disabled, onRecorded}: {disabled: boolean; onRecorde
         onMoveShouldSetPanResponder: () => false,
         // Keep the gesture while the finger slides up to cancel.
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => begin(r => onRecordedRef.current(r)),
+        onPanResponderGrant: () => {
+          if (latched) {
+            // The second tap: this recording was started by a tap, so it ends here.
+            finish(r => onRecordedRef.current(r));
+            return;
+          }
+          grantAt = Date.now();
+          begin(r => onRecordedRef.current(r));
+        },
         onPanResponderMove: (_, g) => move(g.dy),
         onPanResponderRelease: () => {
+          if (latched && !armed) {
+            // The finger that started the recording lifted: stay recording for the next tap.
+            return;
+          }
+          if (!latched && !armed && holding && Date.now() - grantAt < TAP_MS) {
+            // A tap, not a hold: keep listening until the next tap (phones without a
+            // press-and-hold habit) — the pad says so while it runs.
+            latched = true;
+            useVoiceStore.setState({tapMode: true});
+            return;
+          }
+          latched = false;
           finish(r => onRecordedRef.current(r));
         },
         onPanResponderTerminate: () => {
+          latched = false;
           finish(r => onRecordedRef.current(r), true);
         },
       }),
@@ -142,7 +174,13 @@ export function HoldToTalk({disabled, onRecorded}: {disabled: boolean; onRecorde
   if (disabled && phase === 'idle') {
     label = tr('voice_wait_reply');
   } else if (recording) {
-    label = cancelArmed ? tr('voice_release_cancel') : tr('voice_release_send');
+    label = cancelArmed
+      ? tr('voice_release_cancel')
+      : tapMode
+        ? tr('voice_tap_send')
+        : tr('voice_release_send');
+  } else {
+    label = tr('voice_hold_or_tap');
   }
 
   return (
@@ -172,7 +210,7 @@ export function HoldToTalk({disabled, onRecorded}: {disabled: boolean; onRecorde
 export function VoiceOverlay() {
   const t = useTheme();
   const styles = useStyles();
-  const {phase, elapsed, levels, cancelArmed} = useVoiceStore();
+  const {phase, elapsed, levels, cancelArmed, tapMode} = useVoiceStore();
   if (phase !== 'recording') {
     return null;
   }
@@ -193,7 +231,11 @@ export function VoiceOverlay() {
         </Text>
       </View>
       <Text style={[styles.hint, cancelArmed && {color: t.danger}]}>
-        {cancelArmed ? tr('voice_hint_cancel') : tr('voice_hint_send')}
+        {cancelArmed
+          ? tr('voice_hint_cancel')
+          : tapMode
+            ? tr('voice_hint_tap')
+            : tr('voice_hint_send')}
       </Text>
     </View>
   );

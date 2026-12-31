@@ -28,6 +28,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
   restartBackend: () => ipcRenderer.invoke('restart-backend'),
   selectDirectory: () => ipcRenderer.invoke('select-directory'),
   selectFile: (filters?: Electron.FileFilter[]) => ipcRenderer.invoke('select-file', filters),
+  // Write text the renderer built to a file the user picks (export dialogs).
+  saveTextFile: (payload: { name?: string; content?: string }) =>
+    ipcRenderer.invoke('save-text-file', payload) as Promise<{
+      ok: boolean
+      path?: string
+      canceled?: boolean
+      error?: string
+    }>,
   openPath: (targetPath: string) => ipcRenderer.invoke('open-path', targetPath) as Promise<string>,
   revealPath: (targetPath: string) => ipcRenderer.invoke('reveal-path', targetPath) as Promise<void>,
 

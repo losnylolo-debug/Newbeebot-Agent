@@ -83,6 +83,9 @@ from channel.web.api.sessions import (  # noqa: F401
     SessionContextUsageHandler, SessionDetailHandler, SessionSettingsHandler,
     SessionTitleHandler, SessionsHandler, UserMessagesHandler,
 )
+from channel.web.api.sessions import (  # noqa: F401
+    SessionExportHandler, SessionImportHandler,
+)
 from channel.web.api.skills import (  # noqa: F401
     McpServerTestHandler, McpServersHandler,
     SkillContentHandler, SkillCreateHandler, SkillFilesHandler,
@@ -231,6 +234,10 @@ URLS = (
     '/api/agents/([^/]+)/avatar', 'AgentAvatarHandler',
     '/api/agents/([^/]+)/files/([^/]+)', 'AgentCoreFileHandler',
     '/api/sessions', 'SessionsHandler',
+    # Before the catch-all below: `/api/sessions/import` would otherwise be read
+    # as a session id, and `<id>/export` as one of the per-session settings.
+    '/api/sessions/import', 'SessionImportHandler',
+    '/api/sessions/(.*)/export', 'SessionExportHandler',
     '/api/sessions/(.*)/generate_title', 'SessionTitleHandler',
     '/api/prompt/optimize', 'PromptOptimizeHandler',
     '/api/sessions/(.*)/clear_context', 'SessionClearContextHandler',

@@ -1,23 +1,21 @@
 import type {StackScreenProps} from '@react-navigation/stack';
 import React, {useEffect, useMemo, useState} from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  SectionList,
-  Text,
-  View,
-} from 'react-native';
+import {ActivityIndicator, Pressable, RefreshControl, SectionList, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {faFileImport} from '@fortawesome/free-solid-svg-icons';
+import {importSession} from '../api/cowApi';
 import {SessionActions, SpaceActions} from '../components/SessionActions';
 import {SpaceHeader, SpaceMore} from '../components/SpaceHeader';
-import {EmptyState, GroupLabel, PageHeader} from '../components/ui';
+import {ToastHost, showToast} from '../components/Toast';
+import {EmptyState, GroupLabel, IconButton, PageHeader} from '../components/ui';
 import {tr, trf} from '../i18n';
+import {pickDocuments} from '../media/picker';
 import type {RootStackParamList} from '../navigation/types';
 import type {SessionItem} from '../protocol/events';
 import {useAgentStore} from '../store/agentStore';
 import {useChatStore} from '../store/chatStore';
 import {useLayoutStore} from '../store/layoutStore';
+import {describeConnectError} from '../store/serverStore';
 import {useSessionStore} from '../store/sessionStore';
 import {radius} from '../theme/palette';
 import {makeStyles, useTheme} from '../theme/theme';
@@ -44,6 +42,7 @@ export function SessionsScreen({navigation}: Props) {
   const collapsed = useSessionStore(s => s.collapsed);
   const [acting, setActing] = useState<SessionItem | null>(null);
   const [actingSpace, setActingSpace] = useState<SessionGroup | null>(null);
+  const [importing, setImporting] = useState(false);
 
   useEffect(() => {
     useSessionStore.getState().refresh();
@@ -73,9 +72,55 @@ export function SessionsScreen({navigation}: Props) {
     useLayoutStore.getState().chat?.newChatIn(space);
   };
 
+  /** Takes an exported conversation file from another device and adds it here. */
+  const importOne = async () => {
+    if (importing) {
+      return;
+    }
+    setImporting(true);
+    try {
+      const [file] = await pickDocuments();
+      if (!file) {
+        return;
+      }
+      if (!/\.json$/i.test(file.name)) {
+        showToast(tr('session_import_bad_file'));
+        return;
+      }
+      const res = await importSession(file, useAgentStore.getState().currentId ?? undefined);
+      await useSessionStore.getState().refresh();
+      const title = res.title || tr('session_untitled');
+      if (res.skipped) {
+        showToast(tr('session_import_skipped'));
+      } else if (res.renamed) {
+        showToast(trf('session_import_copied', {title}));
+      } else {
+        showToast(trf('session_import_done', {title, n: res.imported}));
+      }
+    } catch (e) {
+      showToast(describeConnectError(e));
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <View style={styles.root}>
-      <PageHeader title={tr('session_all_title')} count={total || undefined} onBack={navigation.goBack} />
+      <PageHeader
+        title={tr('session_all_title')}
+        count={total || undefined}
+        onBack={navigation.goBack}
+        right={
+          <IconButton
+            icon={faFileImport}
+            label={tr('session_import_a11y')}
+            filled
+            size={13}
+            color={t.t1}
+            onPress={importing ? undefined : importOne}
+          />
+        }
+      />
       <SectionList
         sections={sections}
         keyExtractor={s => s.session_id}
@@ -141,6 +186,7 @@ export function SessionsScreen({navigation}: Props) {
         onClose={() => setActingSpace(null)}
         onNewChat={newChatIn}
       />
+      <ToastHost bottom={insets.bottom + 28} />
     </View>
   );
 }

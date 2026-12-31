@@ -711,6 +711,33 @@ function setupIPC() {
     return result.canceled ? null : result.filePaths[0]
   })
 
+  // Save text the renderer built (e.g. an exported conversation) to a file the
+  // user picks. The renderer cannot write outside its own storage, so the
+  // dialog and the write both happen here.
+  ipcMain.handle(
+    'save-text-file',
+    async (_event, payload: { name?: string; content?: string } | null) => {
+      const suggested = (payload?.name || 'newbeebot-export.json').replace(
+        /[\\/:*?"<>|]/g,
+        '_'
+      )
+      try {
+        const opts = {
+          defaultPath: path.join(app.getPath('downloads'), suggested),
+        }
+        const result = mainWindow
+          ? await dialog.showSaveDialog(mainWindow, opts)
+          : await dialog.showSaveDialog(opts)
+        if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+        fs.writeFileSync(result.filePath, payload?.content ?? '', 'utf8')
+        return { ok: true, path: result.filePath }
+      } catch (err) {
+        console.error('[Electron] Save text file failed:', err)
+        return { ok: false, error: String(err) }
+      }
+    }
+  )
+
   // Open a local file with the OS default app; falls back to revealing it in
   // the file manager when no handler exists. Returns '' on success.
   ipcMain.handle('open-path', async (_event, targetPath: string) => {

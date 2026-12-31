@@ -63,6 +63,7 @@ import type {
   Attachment,
   SessionsPage,
   SessionSettingsState,
+  SessionExportDoc,
   HistoryPage,
   UserMessageIndex,
   ContextUsage,
@@ -914,6 +915,34 @@ class ApiClient {
     return this.request(this.scoped(`/api/sessions/${encodeURIComponent(sessionId)}`, agentId), {
       method: 'PUT',
       body: JSON.stringify(agentId ? { pinned, agent_id: agentId } : { pinned }),
+    })
+  }
+
+  /**
+   * One conversation as a portable document (messages included) that another
+   * device can import. The backend sets a download filename too, so the same
+   * URL works when opened straight in a browser.
+   */
+  async exportSession(sessionId: string, agentId?: string): Promise<SessionExportDoc> {
+    return this.request(this.scoped(`/api/sessions/${encodeURIComponent(sessionId)}/export`, agentId))
+  }
+
+  /** Import a conversation exported from another device. Never overwrites. */
+  async importSession(
+    doc: unknown,
+    agentId?: string
+  ): Promise<{
+    status: string
+    session_id?: string
+    title?: string
+    imported?: number
+    skipped?: boolean
+    renamed?: boolean
+    message?: string
+  }> {
+    return this.request(this.scoped('/api/sessions/import', agentId), {
+      method: 'POST',
+      body: JSON.stringify(doc),
     })
   }
 

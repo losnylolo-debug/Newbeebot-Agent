@@ -30,6 +30,7 @@ import {
   Image as ImageIcon,
   Settings,
   MousePointerClick,
+  LayoutGrid,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { t } from '../i18n'
@@ -42,6 +43,7 @@ import { DocActions, DocEditor, DocNotice, DocView } from '../components/DocEdit
 import { createDocEditorStore, docRefusal } from '../store/docEditorStore'
 import { askConfirm } from '../store/confirmStore'
 import McpEditorModal from './skills/McpEditorModal'
+import AppCatalogModal from './skills/AppCatalogModal'
 import SkillAddModal from './skills/SkillAddModal'
 import { SegTabs } from './skills/SegTabs'
 import BrowserSettingsModal from './skills/BrowserSettingsModal'
@@ -386,6 +388,7 @@ const SkillsPage: React.FC<SkillsPageProps> = ({ baseUrl }) => {
   const [tab, setTab] = useState<'skills' | 'mcp' | 'tools'>('skills')
   // undefined: closed; null: adding; a config: editing that server.
   const [editing, setEditing] = useState<McpServerConfig | null | undefined>(undefined)
+  const [appLibrary, setAppLibrary] = useState(false)
   const [addingSkill, setAddingSkill] = useState(false)
   const [freshSkills, setFreshSkills] = useState<Set<string>>(new Set())
   const [browserSettings, setBrowserSettings] = useState<BrowserSettings | null>(null)
@@ -558,6 +561,12 @@ const SkillsPage: React.FC<SkillsPageProps> = ({ baseUrl }) => {
     flash(notice)
   }
 
+  /** One click in the app library writes that server into mcp.json. */
+  const addServerFromLibrary = async (cfg: McpServerConfig) => {
+    setMcpError('')
+    await persistServers([...servers, cfg])
+  }
+
   const removeServer = async (name: string) => {
     const ok = await askConfirm({ titleKey: 'mcp_delete', msgKey: 'mcp_delete_confirm', okKey: 'mcp_delete' })
     if (!ok) return
@@ -723,10 +732,16 @@ const SkillsPage: React.FC<SkillsPageProps> = ({ baseUrl }) => {
                   </ActionBtn>
                 )}
                 {tab === 'mcp' && (
-                  <ActionBtn onClick={() => setEditing(null)}>
-                    <Plus size={12} />
-                    {t('mcp_add')}
-                  </ActionBtn>
+                  <div className="flex items-center gap-2">
+                    <ActionBtn onClick={() => setAppLibrary(true)}>
+                      <LayoutGrid size={12} />
+                      {t('apps_library')}
+                    </ActionBtn>
+                    <ActionBtn onClick={() => setEditing(null)}>
+                      <Plus size={12} />
+                      {t('mcp_add')}
+                    </ActionBtn>
+                  </div>
                 )}
               </div>
               {tab === 'tools' && (
@@ -911,6 +926,12 @@ const SkillsPage: React.FC<SkillsPageProps> = ({ baseUrl }) => {
         existing={servers}
         onClose={() => setEditing(undefined)}
         onSave={saveFromEditor}
+      />
+      <AppCatalogModal
+        open={appLibrary}
+        existing={servers}
+        onClose={() => setAppLibrary(false)}
+        onAdd={addServerFromLibrary}
       />
       <BrowserSettingsModal
         settings={browserEditing ? browserSettings : null}

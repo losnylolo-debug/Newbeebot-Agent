@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import NewbeeOrb from '../components/NewbeeOrb'
+import ApiKeyQuickForm from '../components/ApiKeyQuickForm'
 import {
   INFERWAY_MODELS,
   INFERWAY_RECHARGE_URL,
@@ -75,7 +76,7 @@ const TIER_SAMPLES: Record<InferwayTier, string[]> = {
 const STEPS = [
   {
     title: '打开即用',
-    desc: '新装已内置 Inferway 体验 Key 和默认模型 DeepSeek V4.1 Flash，不用注册、不用填 Key，打开就能发消息。',
+    desc: '新装已内置 Inferway 体验 Key 和默认模型 DeepSeek V4.1 Flash，打开就能发消息；想换成自己的 Key，在首页最上方的「填入 API Key」粘贴后点「保存并启用」。',
   },
   {
     title: '新建对话，选 Agent',
@@ -113,11 +114,15 @@ const PAINS = [
 const FAQS = [
   {
     q: '这个软件是免费开源的吗？可以商用吗？',
-    a: '个人使用免费开源：个人学习、研究、自用、个人创作和非营利项目都可以免费使用和查看源码，源码在 GitHub 公开（上游 CowAgent 为 MIT 许可，原版权与许可声明已保留）。但不能商用：公司/机构内部用于业务或日常办公、集成进商业产品、对外提供收费服务、部署成 SaaS 给别人用、靠它带货或广告变现、打包转卖等，都属于商业使用，必须事先取得书面商业授权并支付授权费用（联系 losnylolo@gmail.com）。模型用量另由 Inferway 按实际 token 计费，新装内置体验额度。',
+    a: '个人使用免费开源：个人学习、研究、自用、个人创作和非营利项目都可以免费使用和查看源码，源码在 GitHub 公开（上游 CowAgent 为 MIT 许可，原版权与许可声明已保留）。但不能商用：公司/机构内部用于业务或日常办公、集成进商业产品、对外提供收费服务、部署成 SaaS 给别人用、靠它带货或广告变现、打包转卖等，都属于商业使用，必须事先取得书面商业授权并支付授权费用。授权价目：个人免费 · 团队 2,999 元/年 · 企业 5,999 元/年起（仅软件使用授权，不含模型用量费用），申请与咨询发邮件到 losnylolo@gmail.com。模型用量另由 Inferway 按实际 token 计费，新装内置体验额度。',
+  },
+  {
+    q: '在哪里填入自己的 API Key？',
+    a: '就在本页最上方（首页顶部）的「填入自己的 API Key」输入框：粘贴你的 Key，点「保存并启用」即可，不用再去设置里翻。左侧栏「管理 → 填入 API Key」也能随时打开同一个输入框（这一项固定在使用指南上面）。换更贵的模型或配多个服务商 Key，再点「打开模型设置」到「设置 → 模型配置」。',
   },
   {
     q: '体验 Key 用完了怎么办？',
-    a: '点左侧「管理 → Inferway 充值直达」，注册/登录后支持支付宝充值；也可以把自己的 Key 填到「设置 → 模型配置」里。',
+    a: '点左侧「管理 → Inferway 充值直达」，注册/登录后支持支付宝充值；拿到自己的 Key 后，粘到首页最上方的「填入自己的 API Key」输入框并保存即可（左侧栏「填入 API Key」也能打开）。',
   },
   {
     q: '会不会不小心点到很贵的模型？',
@@ -188,23 +193,30 @@ const GuidePage: React.FC = () => {
           </div>
         </section>
 
+        {/* Own API key — the first thing a new user needs, right under the
+            hero: a fresh install chats with a shared trial key and the field to
+            paste your own was buried in Settings › Models. */}
+        <section className="rounded-xl border border-accent/40 bg-surface p-5">
+          <ApiKeyQuickForm />
+        </section>
+
         {/* Downloads */}
         <section className="rounded-xl border border-default bg-surface p-5">
           <h2 className="text-lg font-bold text-content mb-1">安装包下载（两个云盘）</h2>
           <p className="text-xs text-content-tertiary mb-4">
-            Windows / macOS / 安卓全平台安装包，两个云盘任选，内容一致（Newbeebot 2.6.1）。
+            Windows / macOS / 安卓全平台安装包，两个入口任选，都是最新一版。
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
-              onClick={() => openExternal('https://pan.123pan.cn/s/O6LO22bo4N71')}
+              onClick={() => openExternal('https://4008128269.share.123pan.cn/123pan/Epuxwh-4GilH')}
               className="text-left rounded-lg border border-default bg-inset-2 p-3.5 hover:border-accent cursor-pointer transition-colors"
             >
               <div className="text-sm font-semibold text-content flex items-center gap-2">
                 <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">国内高速</span>
                 123 云盘
               </div>
-              <div className="mt-1 text-xs text-accent break-all">pan.123pan.cn/s/O6LO22bo4N71</div>
-              <div className="mt-1 text-[11px] text-content-tertiary">免提取码、永久有效、游客可直接下载</div>
+              <div className="mt-1 text-xs text-accent break-all">4008128269.share.123pan.cn/123pan/Epuxwh-4GilH</div>
+              <div className="mt-1 text-[11px] text-content-tertiary">安卓 APK · 免提取码、永久有效、游客可直接下载</div>
             </button>
             <button
               onClick={() => openExternal('https://github.com/losnylolo-debug/Newbeebot/releases')}
@@ -407,8 +419,25 @@ const GuidePage: React.FC = () => {
           </div>
         </section>
 
-        <div className="flex items-center justify-center gap-2 text-[11px] text-content-tertiary pb-4">
-          <ShieldCheck size={13} /> 基于 CowAgent（MIT）定制 · 个人免费 · 商用需付费授权 · 圣诞新年版
+        {/* Customer service: the one place a stuck user can always write to. */}
+        <section className="rounded-xl border border-default bg-surface p-5 text-center">
+          <div className="text-sm font-semibold text-content">客服 · 问题反馈</div>
+          <p className="mt-1.5 text-xs leading-relaxed text-content-secondary">
+            使用中遇到任何问题、装不上、Key 用不了、商业授权咨询，都可以直接发邮件，写明现象和你用的系统版本即可。
+          </p>
+          <a
+            href="mailto:losnylolo@gmail.com"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+          >
+            losnylolo@gmail.com
+          </a>
+        </section>
+
+        <div className="flex flex-col items-center gap-1.5 text-[11px] text-content-tertiary pb-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={13} /> 基于 CowAgent（MIT）定制 · 个人免费 · 团队 2,999 元/年 · 企业 5,999 元/年起
+          </div>
+          <div>客服邮箱：losnylolo@gmail.com</div>
         </div>
       </div>
 

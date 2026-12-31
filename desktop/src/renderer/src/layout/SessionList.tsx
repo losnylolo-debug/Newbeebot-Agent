@@ -14,6 +14,8 @@ import {
   GripVertical,
   Loader2,
   PenLine,
+  Download,
+  Upload,
 } from 'lucide-react'
 import { t, getLang } from '../i18n'
 import { useSessionStore, DEFAULT_SPACE_KEY } from '../store/sessionStore'
@@ -194,6 +196,11 @@ const SessionList: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<{ path: string; name: string } | null>(null)
   const [deleteSessionTarget, setDeleteSessionTarget] = useState<SessionItem | null>(null)
   const [busy, setBusy] = useState(false)
+  // Export writes a file the user can carry to another device; import reads one
+  // back. One notice line at a time, cleared after a moment like other pages.
+  const [notice, setNotice] = useState<{ text: string; shown: boolean } | null>(null)
+  const [transferring, setTransferring] = useState(false)
+  const importInput = useRef<HTMLInputElement>(null)
   const activeRef = useRef<HTMLDivElement>(null)
   const revealPending = useRef(false)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -214,6 +221,89 @@ const SessionList: React.FC = () => {
   useEffect(() => {
     loadSessions(1)
   }, [loadSessions])
+
+  // A transfer notice is a one-line confirmation; it fades out on its own.
+  useEffect(() => {
+    if (!notice?.shown) return
+    const timer = setTimeout(() => setNotice((v) => (v ? { ...v, shown: false } : v)), 3600)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  const say = (text: string) => setNotice({ text, shown: true })
+
+  const fileStamp = () => {
+    const d = new Date()
+    const p = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+  }
+
+  // One conversation out as a .json file: the desktop shell writes it where the
+  // user picks, and a browser build falls back to a plain download.
+  const exportOne = async (s: SessionItem) => {
+    if (transferring) return
+    setTransferring(true)
+    try {
+      const doc = await apiClient.exportSession(s.session_id, s.agent?.id)
+      if ((doc as { status?: string }).status === 'error') {
+        throw new Error((doc as { message?: string }).message || 'error')
+      }
+      const title = (s.title || s.session_id).replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim().slice(0, 40)
+      const name = `${title || 'newbeebot-session'}-${fileStamp()}.json`
+      const content = JSON.stringify(doc, null, 2)
+      const save = window.electronAPI?.saveTextFile
+      if (save) {
+        const res = await save({ name, content })
+        if (res.canceled) return
+        if (!res.ok) throw new Error(res.error || 'save failed')
+        say(t('session_export_done').replace('{path}', res.path || ''))
+      } else {
+        const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+        const a = document.createElement('a')
+        a.href = url
+        a.download = name
+        a.click()
+        URL.revokeObjectURL(url)
+        say(t('session_export_done').replace('{path}', name))
+      }
+    } catch (e) {
+      say(t('session_export_failed').replace('{error}', e instanceof Error ? e.message : String(e)))
+    } finally {
+      setTransferring(false)
+    }
+  }
+
+  // One conversation in from a file. The backend only appends: a chat that is
+  // already here is left alone, and a copy of it gets its own id.
+  const importFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setTransferring(true)
+    try {
+      let doc: unknown
+      try {
+        doc = JSON.parse(await file.text())
+      } catch {
+        throw new Error(t('session_import_invalid'))
+      }
+      const res = await apiClient.importSession(doc)
+      if (res.status !== 'success') throw new Error(res.message || 'import failed')
+      if (res.skipped) {
+        say(t('session_import_skipped'))
+      } else {
+        say(
+          t('session_import_done')
+            .replace('{title}', res.title || res.session_id || '')
+            .replace('{count}', String(res.imported ?? 0))
+        )
+        await loadSessions(1)
+      }
+    } catch (err) {
+      say(t('session_import_failed').replace('{error}', err instanceof Error ? err.message : String(err)))
+    } finally {
+      setTransferring(false)
+    }
+  }
 
   // getLang() is included so group labels (e.g. the default-space name) rebuild
   // when the user switches language, since buildGroups resolves them via t().
@@ -420,25 +510,45 @@ const SessionList: React.FC = () => {
             <History size={16} />
           </button>
         </Tooltip>
-        <NewChatMenu
-          align="end"
-          onStarted={() => {
-            const project = useSessionStore.getState().currentProject()
-            expandSpace(project ? project.path : DEFAULT_SPACE_KEY)
-          }}
-        >
-          {({ onClick, open }) => (
+        <div className="flex items-center gap-1">
+          {/* Import sits next to New chat: it is the other way a conversation
+              arrives, and the picker is the ordinary one the browser shows. */}
+          <Tooltip label={t('session_import_tip')}>
             <button
-              onClick={onClick}
-              className={`titlebar-no-drag inline-flex items-center gap-1.5 px-2.5 h-7 rounded-btn text-[12px] font-medium text-accent cursor-pointer transition-colors ${
-                open ? 'bg-accent-soft' : 'hover:bg-accent-soft'
-              } ${trafficDrop}`}
+              onClick={() => importInput.current?.click()}
+              disabled={transferring}
+              className={`titlebar-no-drag inline-flex items-center justify-center w-7 h-7 rounded-btn text-content-tertiary hover:text-content hover:bg-surface-2 cursor-pointer transition-colors disabled:opacity-40 ${trafficDrop}`}
             >
-              <Plus size={15} />
-              {t('session_new')}
+              <Upload size={15} />
             </button>
-          )}
-        </NewChatMenu>
+          </Tooltip>
+          <input
+            ref={importInput}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={importFile}
+          />
+          <NewChatMenu
+            align="end"
+            onStarted={() => {
+              const project = useSessionStore.getState().currentProject()
+              expandSpace(project ? project.path : DEFAULT_SPACE_KEY)
+            }}
+          >
+            {({ onClick, open }) => (
+              <button
+                onClick={onClick}
+                className={`titlebar-no-drag inline-flex items-center gap-1.5 px-2.5 h-7 rounded-btn text-[12px] font-medium text-accent cursor-pointer transition-colors ${
+                  open ? 'bg-accent-soft' : 'hover:bg-accent-soft'
+                } ${trafficDrop}`}
+              >
+                <Plus size={15} />
+                {t('session_new')}
+              </button>
+            )}
+          </NewChatMenu>
+        </div>
       </div>
 
       <div
@@ -674,6 +784,15 @@ const SessionList: React.FC = () => {
                           <IconBtn
                             onClick={(e) => {
                               e.stopPropagation()
+                              exportOne(s)
+                            }}
+                            title={t('session_export_tip')}
+                          >
+                            <Download size={13} />
+                          </IconBtn>
+                          <IconBtn
+                            onClick={(e) => {
+                              e.stopPropagation()
                               setDeleteSessionTarget(s)
                             }}
                             title={t('session_delete')}
@@ -798,6 +917,17 @@ const SessionList: React.FC = () => {
           )}
         </p>
       </Modal>
+
+      {/* Export/import confirmation, over the list it belongs to. */}
+      {notice && (
+        <div
+          className={`art-toast${notice.shown ? ' show' : ''}`}
+          style={{ position: 'fixed', zIndex: 70, maxWidth: 'min(420px, 90vw)' }}
+          role="status"
+        >
+          {notice.text}
+        </div>
+      )}
     </div>
   )
 }
