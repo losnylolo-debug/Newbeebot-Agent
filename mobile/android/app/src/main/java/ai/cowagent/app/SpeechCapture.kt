@@ -248,7 +248,7 @@ class SpeechCapture(
           .put("message", "Nothing was heard in time; try listening again.").toString()
       }
       val code = error[0]
-      val text = heard.orEmpty().trim()
+      val text = heard[0]?.trim().orEmpty()
       return if (code != null) {
         if (code == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
           JSONObject().put("error", errorCode(code)).put("message", errorMessage(code)).toString()
