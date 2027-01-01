@@ -66,11 +66,20 @@ const ApiKeyQuickForm: React.FC<ApiKeyQuickFormProps> = ({ onSaved, compact, cla
     setError('')
     setDone(false)
     try {
-      const res = await apiClient.modelsAction({
-        action: 'set_provider',
-        provider_id: provider,
-        api_key: value,
-      })
+      const customId = meta?.custom_id || (provider.startsWith('custom:') ? provider.slice(7) : '')
+      const res = customId
+        ? await apiClient.modelsAction({
+            action: 'set_custom_provider',
+            id: customId,
+            name: meta?.custom_name || providerName || 'custom',
+            api_base: meta?.api_base || '',
+            api_key: value,
+          })
+        : await apiClient.modelsAction({
+            action: 'set_provider',
+            provider_id: provider,
+            api_key: value,
+          })
       if (res?.status && res.status !== 'success') throw new Error(String(res.message || ''))
       // First run may have no chat model picked yet: point it at this provider
       // so the key just pasted is immediately the one in use.

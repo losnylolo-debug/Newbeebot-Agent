@@ -1,7 +1,7 @@
 import {faCheckCircle, faEye, faEyeSlash, faKey} from '@fortawesome/free-solid-svg-icons';
 import React, {useCallback, useEffect, useState} from 'react';
 import {ActivityIndicator, Pressable, ScrollView, Text, TextInput, View} from 'react-native';
-import {getModels, setChatModel, setProviderCredential} from '../api/cowApi';
+import {getModels, setChatModel, setCustomProvider, setProviderCredential} from '../api/cowApi';
 import {INFERWAY_SIGNUP_URL} from '../config/links';
 import {tr, trf} from '../i18n';
 import {openWebPage} from '../navigation/openWeb';
@@ -66,6 +66,10 @@ export function ApiKeyQuickForm({
   const providerName = labelText(provider?.label, providerId);
   const configured = !!provider?.configured;
   const masked = provider?.api_key_masked || '';
+  // A user-defined OpenAI-compatible vendor is not in PROVIDER_MODELS, so
+  // set_provider answers 「unknown provider: custom:…」. It is edited through
+  // set_custom_provider instead — the same call the settings sheet makes.
+  const customId = provider?.custom_id || (providerId.startsWith('custom:') ? providerId.slice(7) : '');
 
   const save = async () => {
     const value = key.trim();
@@ -76,11 +80,23 @@ export function ApiKeyQuickForm({
     setError('');
     setDone(false);
     try {
-      await setProviderCredential(providerId, value);
+      if (customId) {
+        // Only the key changes: name, base and the model list stay as they are
+        // (an omitted field is kept by the server).
+        await setCustomProvider({
+          id: customId,
+          name: provider?.custom_name || providerName || 'custom',
+          api_base: provider?.api_base || '',
+          api_key: value,
+        });
+      } else {
+        await setProviderCredential(providerId, value);
+      }
       // A fresh install may have no chat model picked yet: point it at this
       // vendor so the key just pasted is the one in use.
       if (!chat?.current_model || chat.current_provider !== providerId) {
-        const first = (provider ? modelsOf(provider)[0]?.name : '') || '';
+        const first =
+          (customId ? provider?.model || '' : '') || (provider ? modelsOf(provider)[0]?.name : '') || '';
         if (first) {
           await setChatModel(providerId, first);
         }

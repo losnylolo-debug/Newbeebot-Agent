@@ -1,6 +1,6 @@
 {
   "name": "cowagent-mobile",
-  "version": "2.7.15",
+  "version": "2.7.17",
   "private": true,
   "scripts": {
     "android": "react-native run-android",

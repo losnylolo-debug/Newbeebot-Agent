@@ -563,6 +563,8 @@ export interface ProviderEntry {
   /** `custom:<custom_id>` vendors carry their own display name. */
   custom_id?: string;
   custom_name?: string;
+  /** Default model of a user-defined vendor (`custom:<id>`), as stored on the server. */
+  model?: string;
   catalog?: CatalogModel[];
   effective?: CatalogModel[];
   models: string[];
